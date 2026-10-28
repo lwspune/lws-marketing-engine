@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { memberAccess } from "@/lib/supabase/access";
@@ -5,23 +6,35 @@ import { Nav, PageHeader } from "@/components/Nav";
 import { LeadCard } from "@/components/LeadCard";
 import { formatPhone, whatsappLink } from "@/lib/domain/leads";
 import { sheetWarning } from "@/lib/domain/leadSheets";
-import { lastDownload, loadLeads } from "./data";
+import { LEADS_PER_PAGE, leadListQuery, leadPages, leadsHref } from "@/lib/domain/leadList";
+import { countLeads, lastDownload, loadLeadPage } from "./data";
 
 export const dynamic = "force-dynamic";
 
 const DAY = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" });
 const WHEN = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
 
-export default async function LeadsPage() {
+const COUNT = new Intl.NumberFormat("en-IN");
+const leadsWord = (n: number) => (n === 1 ? "1 lead" : `${COUNT.format(n)} leads`);
+
+export default async function LeadsPage({ searchParams }: { searchParams: { page?: string | string[]; q?: string | string[] } }) {
   const supabase = createSupabaseServerClient();
   const access = await memberAccess(supabase);
   if (!access.inbox) redirect("/");
-  // RLS: owners read the lead sheets' and PYQ Vault feeds' status (0026, 0028).
-  const [leads, since, { data: sheets }, { data: feeds }] = await Promise.all([
-    loadLeads(supabase), lastDownload(supabase), supabase.from("lead_sheets").select("tab, last_error, last_synced_at").order("created_at"),
+  // One page at a time (2026-10-28): drawing all ~4,800 leads made the page slow. The download still has every lead.
+  const { page, from, to, search } = leadListQuery(searchParams);
+  const [{ leads, total }, since, { data: sheets }, { data: feeds }] = await Promise.all([
+    loadLeadPage(supabase, { from, to, search }), lastDownload(supabase),
+    // RLS: owners read the lead sheets' and PYQ Vault feeds' status (0026, 0028).
+    supabase.from("lead_sheets").select("tab, last_error, last_synced_at").order("created_at"),
     supabase.from("lead_feeds").select("page, last_error, last_synced_at").order("created_at"),
   ]);
-  const fresh = since ? leads.filter((l) => Date.parse(l.created_at) > Date.parse(since)).length : leads.length;
+  const { pages, older, newer } = leadPages(total, page);
+  if (leads.length === 0 && page > pages) redirect(leadsHref({ page: pages, search }));
+  const [all, fresh] = await Promise.all([
+    search ? countLeads(supabase) : total,
+    since ? countLeads(supabase, { since }) : null,
+  ]);
   const sortingWhatsApp = !!process.env.ANTHROPIC_API_KEY;
   const sheetProblem = sheetWarning(sheets ?? [], new Date());
   const feedProblem = sheetWarning((feeds ?? []).map((f) => ({ ...f, tab: f.page })), new Date());
@@ -56,20 +69,20 @@ export default async function LeadsPage() {
         )}
 
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-muted">{leads.length === 1 ? "1 lead" : `${leads.length} leads`}</p>
-          {leads.length > 0 && (
+          <p className="text-sm text-muted">{leadsWord(all)}</p>
+          {all > 0 && (
             // Each choice is a POST: a download moves your download point (migration 0020).
             <details className="relative">
               <summary className="btn cursor-pointer list-none">Download for Excel</summary>
               <form method="post" action="/leads/export"
                 className="card absolute right-0 z-10 mt-2 flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-1 p-2 text-sm">
                 <button type="submit" name="kind" value="all" className="rounded-lg px-3 py-2 text-left hover:bg-white/[0.06] focus-visible:bg-white/[0.06]">
-                  <span className="block font-medium">All leads ({leads.length})</span>
+                  <span className="block font-medium">All leads ({COUNT.format(all)})</span>
                 </button>
                 {since ? (
                   <button type="submit" name="kind" value="new" disabled={fresh === 0}
                     className="rounded-lg px-3 py-2 text-left hover:bg-white/[0.06] focus-visible:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-50">
-                    <span className="block font-medium">New since your last download ({fresh})</span>
+                    <span className="block font-medium">New since your last download ({COUNT.format(fresh ?? 0)})</span>
                     <span className="block text-xs text-muted">Last download {WHEN.format(new Date(since))}</span>
                   </button>
                 ) : (
@@ -80,18 +93,44 @@ export default async function LeadsPage() {
           )}
         </div>
 
-        {leads.length === 0 ? (
+        {all > 0 && (
+          <form role="search" action="/leads" className="mb-3 flex gap-2">
+            <label htmlFor="lead-search" className="sr-only">Search leads by name, email or number</label>
+            <input id="lead-search" name="q" type="search" defaultValue={search} maxLength={60} placeholder="Name, email or number"
+              className="field min-w-0 flex-1" />
+            <button type="submit" className="btn">Search</button>
+          </form>
+        )}
+
+        {search && (
+          <p className="mb-3 text-sm text-muted">
+            {total === 0 ? "No leads match" : `${leadsWord(total)} ${total === 1 ? "matches" : "match"}`} &ldquo;{search}&rdquo;.{" "}
+            <Link className="link" href="/leads">Show all</Link>
+          </p>
+        )}
+
+        {all === 0 ? (
           <section className="card space-y-2 p-4 sm:p-6">
             <p className="text-sm">No leads yet.</p>
             <p className="text-sm text-muted">They appear here within an hour of someone sharing their number on Instagram or Facebook, or sending a genuine enquiry on WhatsApp.</p>
           </section>
-        ) : (
-          <ul className="card divide-y divide-line overflow-hidden" aria-label={`${leads.length} leads`}>
+        ) : leads.length > 0 && (
+          <ul className="card divide-y divide-line overflow-hidden" aria-label={`Leads ${from + 1} to ${from + leads.length} of ${total}`}>
             {leads.map((l) => (
               <LeadCard key={l.id} lead={l} date={DAY.format(new Date(l.lead_at))} phone={l.contact.startsWith("+") ? formatPhone(l.contact) : null}
                 whatsapp={l.conversationId ? null : whatsappLink(l.contact)} />
             ))}
           </ul>
+        )}
+
+        {pages > 1 && (
+          <nav aria-label="Lead pages" className="mt-4 flex items-center justify-between gap-3 text-sm">
+            {newer ? <Link className="btn" rel="prev" href={leadsHref({ page: newer, search })}>&larr; Newer</Link> : <span />}
+            <span className="text-muted tabular-nums">
+              {COUNT.format(from + 1)}&ndash;{COUNT.format(Math.min(from + LEADS_PER_PAGE, total))} of {COUNT.format(total)}
+            </span>
+            {older ? <Link className="btn" rel="next" href={leadsHref({ page: older, search })}>Older &rarr;</Link> : <span />}
+          </nav>
         )}
       </main>
     </>
