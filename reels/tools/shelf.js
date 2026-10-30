@@ -44,4 +44,14 @@ function applyFades(pcm, rate, { fadeIn, fadeOut }) {
   return pcm;
 }
 
-module.exports = { load, find, fileOf, cutPlan, applyFades, DIR };
+/** A WAV that ffmpeg wrote to a pipe can't have its sizes (it can't seek back), so its RIFF and data sizes are placeholders;
+ *  remotion's readWav trusts them. Writes the real ones in, in place. */
+function fixWavSizes(wav) {
+  let o = 12;
+  while (wav.toString("ascii", o, o + 4) !== "data") o += 8 + wav.readUInt32LE(o + 4);
+  wav.writeUInt32LE(wav.length - 8, 4);
+  wav.writeUInt32LE(wav.length - o - 8, o + 4);
+  return wav;
+}
+
+module.exports = { load, find, fileOf, cutPlan, applyFades, fixWavSizes, DIR };
