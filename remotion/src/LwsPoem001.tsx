@@ -23,35 +23,53 @@ function Smoke({ t }: { t: number }) {
 export function LwsPoem001({ cover = false }: { cover?: boolean }) {
   const frame = useCurrentFrame(), { fps } = useVideoConfig();
   const t = cover ? COVER_T : frame / fps;
-  const alphas = sceneAlphas(t), c = creditAt(t);
+  const alphas = sceneAlphas(t);
   return (
     <AbsoluteFill style={{ background: '#000' }}>
-      {SCENES.map((s, i) => {
+      <Backdrop t={t} files={SCENES.map(s => s.file)} alphas={alphas} pushOf={i => pushAt(i, t)} streaks={streaksAt(t)} />
+      <Credit alpha={creditAt(t)} poet={CREDIT.poet} brand={CREDIT.brand} />
+    </AbsoluteFill>
+  );
+}
+
+type Streak = { x1: number; y1: number; x2: number; y2: number; alpha: number };
+/** The poem reels' picture: red-graded photos pushing in and cross-fading, drifting smoke, embers, tracers, a vignette. */
+export function Backdrop({ t, files, alphas, pushOf, streaks = [] }:
+  { t: number; files: string[]; alphas: number[]; pushOf: (i: number) => { scale: number; dx: number }; streaks?: Streak[] }) {
+  const lower = alphas.findIndex(a => a > 0);
+  return (
+    <>
+      {files.map((file, i) => {
         if (alphas[i] <= 0) return null;
-        const p = pushAt(i, t), lower = alphas.findIndex(a => a > 0);
+        const p = pushOf(i);
         // the lower scene stays full and the next fades in over it (a true cross-fade, no dip to black)
-        return <Img key={s.file} src={staticFile(s.file)} style={{ position: 'absolute', left: (W - 1300) / 2 + p.dx, top: (H - 2311) / 2, width: 1300, height: 2311,
+        return <Img key={file} src={staticFile(file)} style={{ position: 'absolute', left: (W - 1300) / 2 + p.dx, top: (H - 2311) / 2, width: 1300, height: 2311,
           transform: `scale(${p.scale})`, opacity: i === lower ? 1 : alphas[i] }} />;
       })}
       <Smoke t={t} />
       <svg width={W} height={H} style={{ position: 'absolute', inset: 0 }}>
         <defs>
           <radialGradient id="ember"><stop offset="0" stopColor="#ffd9a0" /><stop offset="0.4" stopColor="#ff7a2a" /><stop offset="1" stopColor="#ff3b0a" stopOpacity="0" /></radialGradient>
-          <linearGradient id="streak" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ff6a2a" stopOpacity="0" /><stop offset="1" stopColor="#ffe0b0" /></linearGradient>
         </defs>
-        {streaksAt(t).map((k, i) => <line key={i} x1={k.x1} y1={k.y1} x2={k.x2} y2={k.y2} stroke="#ffb27a" strokeWidth={3} strokeLinecap="round" opacity={k.alpha}
+        {streaks.map((k, i) => <line key={i} x1={k.x1} y1={k.y1} x2={k.x2} y2={k.y2} stroke="#ffb27a" strokeWidth={3} strokeLinecap="round" opacity={k.alpha}
           style={{ filter: 'drop-shadow(0 0 6px #ff5a1a)' }} />)}
         {embersAt(t).map((e, i) => <circle key={i} cx={e.x} cy={e.y} r={e.r * 2.2} fill="url(#ember)" opacity={e.alpha} />)}
       </svg>
       {/* their frame: the edges fall to black, the middle glows */}
       <AbsoluteFill style={{ background: 'radial-gradient(ellipse 75% 60% at 50% 45%, rgba(0,0,0,0) 45%, rgba(0,0,0,0.78) 100%)' }} />
       <AbsoluteFill style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0) 22%, rgba(0,0,0,0) 72%, rgba(0,0,0,0.6) 100%)' }} />
-      {c > 0 && (
-        <div style={{ position: 'absolute', left: 0, width: W, top: 560, textAlign: 'center', opacity: c, transform: `translateY(${(1 - c) * 18}px)` }}>
-          <div style={{ font: `700 76px ${DEVANAGARI}`, color: '#fff3e6', textShadow: '0 0 24px rgba(0,0,0,0.9), 0 0 6px #000' }}>{CREDIT.poet}</div>
-          <div style={{ marginTop: 26, font: `600 34px "Segoe UI", sans-serif`, letterSpacing: 6, color: '#ffcfb0', textShadow: '0 0 12px #000' }}>{CREDIT.brand.toUpperCase()}</div>
-        </div>
-      )}
-    </AbsoluteFill>
+    </>
   );
 }
+
+/** The poet's name with LWS Pune under it, rising in at the end. */
+export function Credit({ alpha, poet, brand }: { alpha: number; poet: string; brand: string }) {
+  if (alpha <= 0) return null;
+  return (
+    <div style={{ position: 'absolute', left: 0, width: W, top: 560, textAlign: 'center', opacity: alpha, transform: `translateY(${(1 - alpha) * 18}px)` }}>
+      <div style={{ font: `700 76px ${DEVANAGARI}`, color: '#fff3e6', textShadow: '0 0 24px rgba(0,0,0,0.9), 0 0 6px #000' }}>{poet}</div>
+      <div style={{ marginTop: 26, font: `600 34px "Segoe UI", sans-serif`, letterSpacing: 6, color: '#ffcfb0', textShadow: '0 0 12px #000' }}>{brand.toUpperCase()}</div>
+    </div>
+  );
+}
+export { DEVANAGARI };
