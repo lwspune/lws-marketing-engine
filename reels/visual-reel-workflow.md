@@ -247,6 +247,11 @@ Founder: "we need to keep improving the quality of reels." `src/miniature.tsx` (
   a place (a coast, an airfield, a range) has no slab and no board edge. The ground and the sea run on past the frame and fade
   into haze (`scene.fog` in the sky's colours) with the sky behind the picture from frame 0; the kit's finish (contact shadows,
   tilt-shift, glow) stays. Example: `src/Defence003.tsx` → `World`. The slab look stays only where the founder asks for a model.
+- **The picture gets the whole frame** (founder, 2026-11-08, on Defence #3: "text occupies bottom and top half which can be
+  effectively used for animation"): from the next @lws.pune 3D reel, the 3D band runs full frame (as @pyqvault_'s F35,
+  `FULL` in `src/lib/layout.ts`) and the header, pills, captions and end card float over it on their own pills or a soft
+  shade, instead of sitting on a cream bar above and an empty strip below. Keep the words in their safe zones (top text
+  under ~440 px, nothing important under 1600 px); widen the framing tests' bands to match.
 
 ### Reel toolkit (2026-10-20, founder-approved): reach for these before hand-rolling
 

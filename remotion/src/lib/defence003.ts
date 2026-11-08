@@ -227,6 +227,7 @@ export const CAM: { start: number[]; keys: Key[] } = {
     // 3 · INS Vikrant: low beside the ski-jump, so the fighter is big as it leaves (panel: a speck)
     { t: VISITS[2].go, dur: 1.5, to: S(170, [118, 13, -64], 6, 75) },
     { t: EV.jetOff + 0.05, dur: 1.0, to: S(102, [195, 58, -69], -13.6, 60.3) },   // look up along its climb from the same spot (review I3)
+    { t: 15.75, dur: 1.05, to: S(230, [96, 18, -64], 10, 64) },               // it has passed overhead: ease back to the carrier (strip: 1.2 s of empty sky)
     // 4 · INS Visakhapatnam: from the front-right, the carrier out of the picture; a push in through the hush
     { t: VISITS[3].go, dur: 1.5, to: S(275, [-38, 18, -34], 6, 25) },
     { t: VISITS[3].settled, dur: 1.0, to: S(250, [-38, 18, -34], 6, 25) },
