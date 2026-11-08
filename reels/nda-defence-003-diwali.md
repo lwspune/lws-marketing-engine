@@ -11,7 +11,7 @@ weight, one warm story colour at night, grain on the band's gradients, a still l
 `epic-trailer` ("Total War", AudioAtlant, Pixabay Content License; F13) from 32.2 s: full from frame 0, its silent break
 before the BrahMos, crashing back on the launch · **Length:** 28.2 s · **Made in Remotion 3D** (`remotion/src/Defence003.tsx`;
 every position, the camera, the words and the sound in `src/lib/defence003.ts`; tests in `tests/defence003.test.ts`).
-**Post on Diwali evening** (8 Nov 2026): the end card says "tonight" (review I4).
+**Posted** Sunday 8 Nov 2026 (Diwali evening) through GoPost run locally (Vercel down): [Instagram](https://www.instagram.com/reel/DfesPH1gQWt/) · [Facebook](https://www.facebook.com/reel/2269641790616612/) · [YouTube](https://www.youtube.com/shorts/7IT4w1bLmyI). The end card says "tonight" (review I4).
 
 ## What's true (checked, F42)
 
