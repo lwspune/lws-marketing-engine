@@ -243,6 +243,10 @@ Founder: "we need to keep improving the quality of reels." `src/miniature.tsx` (
 - **`<Tree>`** (round trees as three clumps, pines as three cones, swaying), **`<GrassField>`** (soft colour patches),
   **`<Sea>`** (a moving swell), **`<ClothFlag>`** (rippling cloth): use them instead of plain cones, spheres and planes.
 - Anything far off the model gets blurred into a smudge: hide it once it has left (the trainer on NDA Life #2's end card).
+- **No land parcel** (founder, 2026-11-08, on Defence #3's first stills: "avoid showing rectangular land parcel"): a reel set in
+  a place (a coast, an airfield, a range) has no slab and no board edge. The ground and the sea run on past the frame and fade
+  into haze (`scene.fog` in the sky's colours) with the sky behind the picture from frame 0; the kit's finish (contact shadows,
+  tilt-shift, glow) stays. Example: `src/Defence003.tsx` → `World`. The slab look stays only where the founder asks for a model.
 
 ### Reel toolkit (2026-10-20, founder-approved): reach for these before hand-rolling
 

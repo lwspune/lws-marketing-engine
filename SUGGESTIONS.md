@@ -182,6 +182,11 @@ skill point to the framework; the one-question rule is unchanged. First reel mad
 
 ## Backfill ledger
 
+### Earlier @lws.pune 3D reels shown as a slab on the board (logged 2026-11-08; founder: "avoid showing rectangular land parcel")
+NDA Life #1 (campus) and NDA Life #2 (three roads) show the world as a rectangular slab on the cream board; Defence #3 is the
+first made without one (`World` in `src/Defence003.tsx`: ground and sea past the frame, haze). Both are posted; re-rendering
+changes nothing on Instagram. **Needs a 360 and the founder's OK**; worth it only if one is re-cut or reused.
+
 ### Earlier @lws.pune 3D reels without the miniature look (logged 2026-11-04; founder chose the new look 2026-11-05; posted reels not decided)
 `src/miniature.tsx` (contact shadows, tilt-shift focus, glow, Neutral tone mapping; swaying trees, grass patches, a moving
 sea, cloth flags) is on trial in NDA Life #2. NDA Life #1 (campus tour) and Defence #2 (jets) are posted and keep their look.
