@@ -67,3 +67,12 @@ test("the shelf's audio files themselves stay out of git", () => {
   const ignore = fs.readFileSync(path.join(__dirname, "..", "remotion", "public", "music-shelf", ".gitignore"), "utf8");
   assert.match(ignore, /\*\.mp3/);
 });
+
+test("a WAV piped out of ffmpeg gets its real sizes written into its header (the mixer trusts them)", () => {
+  const pcm = Buffer.alloc(8, 1), head = Buffer.alloc(44);
+  head.write("RIFF", 0, "ascii"); head.writeUInt32LE(0xffffffff, 4); head.write("WAVE", 8, "ascii");
+  head.write("fmt ", 12, "ascii"); head.writeUInt32LE(16, 16); head.write("data", 36, "ascii"); head.writeUInt32LE(0xffffffff, 40);
+  const wav = shelf.fixWavSizes(Buffer.concat([head, pcm]));
+  assert.equal(wav.readUInt32LE(4), wav.length - 8);
+  assert.equal(wav.readUInt32LE(40), 8);
+});
