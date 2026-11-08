@@ -25,14 +25,15 @@ posted on Diwali evening (Sunday 8 Nov 2026).
   with its number tag (1–4) popping in the first 1.4 s.
 
 ## 4. Frame 0 and the cover
-- Frame 0: the whole coast diorama at dusk, the camera already turning (F22: one full turn in 4.0 s, at speed on frame 0,
+- Frame 0: the whole coast at dusk (no slab, no board edge), the camera already turning (F22: one full turn in 4.0 s, at speed on frame 0,
   easing out). Already moving: both ships under way with white wakes, the helicopter's rotor turning on its pad, the sea's
   swell, the tank's turret slewing, the trees swaying.
 - Cover at 3.2 s: the diorama with all four tags, dusk light; the cover caption = the header's two lines, on the board
   above the picture inside the 3:4 crop (y ≈ 350, as Defence #2). Nothing to give away (a showcase).
 
 ## 5. Beats
-World: a rounded slab (the miniature look): a beach and grass on the front half, the sea on the back half. The tank on the
+World: a coast with no edges (founder, 2026-11-08: "avoid showing rectangular land parcel"): a beach and grass in front, the
+sea behind, both running on past the frame into the evening haze; the miniature finish (tilt-shift, contact shadows) stays. The tank on the
 beach (left), a target berm to its right; the helicopter's pad and a range board on the grass (right-front); the carrier
 at sea (right); the destroyer at sea (centre-left). The band's sky: dusk (deep blue to a warm orange horizon), turning to
 night at 24.0 s. Not to scale.
@@ -40,12 +41,15 @@ night at 24.0 s. Not to scale.
 | time | picture: what moves | on-screen words (≤ 7) | camera | sound | key colours |
 |---|---|---|---|---|---|
 | 0–4.0 | the coast at dusk; both ships under way with wakes; the helicopter on its pad, rotor turning; the tank's turret slewing; tags 1–4 pop 0.3/0.65/1.0/1.35 | header + dots 1–4 | one full turn round the model (F22), wide; the first glide starts inside the turn at 3.4 (house pattern, Defence #2 / NDA Life #2) | waves bed, rotor chop far off, a click per tag; music full from frame 0 | dusk sky (VIVID), sea blue, sand (real) |
-| 3.4–9.0 | **1 Arjun**: turret turns to the berm (5.4–6.3); **FIRE 6.6**: muzzle flash 3 frames, the tank rocks back, the barrel recoils, a smoke ring + dust; tracer 6.6–6.85; the berm's target bursts (dust, splinters) 6.85 | pill `1 · Arjun` · *Battle tank of the Army.* (5.4–7.0) · *Designed by DRDO, built in Chennai.* (7.0–9.0) | glide (3.4–5.4) to a low three-quarter view behind-beside the tank, the berm in frame to its right; still from 6.1 | boom on the flash, whump at the berm, the music dips under the boom | sand-khaki tank (real Arjun desert finish), amber flash, grey smoke |
+| 3.4–9.0 | **1 Arjun**: turret turns to the berm (5.4–6.3); **FIRE 6.6**: muzzle flash 3 frames, the tank rocks back, the barrel recoils, a smoke ring + dust; tracer 6.6–6.85; the berm's target bursts (dust, splinters) 6.85 | pill `1 · Arjun` · *Battle tank of the Army.* (5.4–7.0) · *DRDO-designed, built in Chennai.* (7.0–9.0) | glide (3.4–5.4) to a low three-quarter view behind-beside the tank, the berm in frame to its right; still from 6.1 | boom on the flash, whump at the berm, the music dips under the boom | sand-khaki tank (real Arjun desert finish), amber flash, grey smoke |
 | 9.0–14.0 | **2 Prachand**: lifts off its pad (10.5–11.3), turns to face the range board; **BURST 11.8–12.6**: nose-gun flashes, tracer dashes, dust on the board; then climbs away (12.8–14.0), in frame to 14.0 | pill `2 · Prachand` · *Combat helicopter, built by HAL.* (10.5–12.2) · *Operates above 5,000 metres.* (12.2–14.0) | glide (9.0–10.5) to a view beside the pad, the board in frame; still before 11.8; tilts up with the climb after 12.8 | rotor chop louder, a crack per round (~10/s), whumps on the board | olive-grey helicopter, amber tracers, sand dust |
-| 14.0–19.0 | **3 INS Vikrant**: a fighter (generic and unnamed: a Russian-designed type) rolls along the deck (16.0), up the ski-jump (16.9) and climbs away, afterburner glowing; the camera follows its climb after 17.4 | pill `3 · INS Vikrant` · *Aircraft carrier, built in Kochi.* (15.5–17.1) · *India's first home-built carrier.* (17.1–19.0) | glide (14.0–15.5) to a low view off the bow quarter, deck + ski-jump + sky in frame; still before 16.0 | roar rising with the roll, whoosh-in off the ski-jump | carrier grey, dark deck with white lines, orange afterburner |
-| 19.0–24.0 | **4 INS Visakhapatnam**: sails right; a hush (the music's silent break, 19.5–21.9); **LAUNCH 22.0**: a hatch flash on the foredeck, the missile rises on a white-hot flame and smoke column (22.0–22.8), pitches over at ~50 m and flies away over the far edge (22.8–23.8), its trail left hanging | pill `4 · INS Visakhapatnam` · *Stealth destroyer, built in Mumbai.* (20.5–22.0) · *Armed with BrahMos missiles.* (22.0–24.0) | glide (19.0–20.5) to a side view from front-left, high enough that the rise to 50 m stays in frame; still before 22.0 | the music silent, then crashing back on the launch; boom at the hatch, whoosh + roar as it rises | navy grey hull (real), white-hot flame, white smoke |
-| 24.0–26.4 | **night falls**: the sky turns night-navy (24.0–25.2); diyas light one by one along the shore, left to right (24.6–26.0); the ships' lights come on; sky lanterns start rising from the beach | *Drill over. Tonight, the coast lights up.* (24.2–26.2) | pull up and back to the whole model (24.0–26.0), the shore framed above y 1400 | music eased down a little; soft ticks as the diyas light; a shimmer | night-navy sky (VIVID), diya gold (VIVID) |
+| 14.0–19.0 | **3 INS Vikrant**: a fighter (generic and unnamed: a Russian-designed type) rolls along the deck (16.0), up the ski-jump (16.9) and climbs away, afterburner glowing; the camera follows its climb after 17.4 | pill `3 · INS Vikrant` · *Aircraft carrier built in Kochi.* (15.5–17.1) · *First carrier built in India.* (17.1–19.0) | glide (14.0–15.5) to a low view off the bow quarter, deck + ski-jump + sky in frame; still before 16.0 | roar rising with the roll, whoosh-in off the ski-jump | carrier grey, dark deck with white lines, orange afterburner |
+| 19.0–24.0 | **4 INS Visakhapatnam**: sails right; a hush (the music's silent break, 19.5–21.9); **LAUNCH 22.0**: a hatch flash on the foredeck, the missile rises on a white-hot flame and smoke column (22.0–22.8), pitches over at ~50 m and flies away over the far edge (22.8–23.8), its trail left hanging | pill `4 · INS Visakhapatnam` · *Stealth destroyer, Mumbai-built.* (20.5–22.0) · *Armed with BrahMos missiles.* (22.0–24.0) | glide (19.0–20.5) to a side view from front-left, high enough that the rise to 50 m stays in frame; still before 22.0 | the music silent, then crashing back on the launch; boom at the hatch, whoosh + roar as it rises | navy grey hull (real), white-hot flame, white smoke |
+| 24.0–26.4 | **night falls**: the sky turns night-navy (24.0–25.2); diyas light one by one along the shore, left to right (25.0–26.25), once the camera has pulled back; the ships' lights come on; sky lanterns start rising from the beach | *Drill over. The coast lights up.* (24.2–26.2) | pull up and back to the whole model (24.0–26.0), the shore framed above y 1400 | music eased down a little; soft ticks as the diyas light; a shimmer | night-navy sky (VIVID), diya gold (VIVID) |
 | 26.4–30.0 | fireworks over the sea (gold, white, soft magenta bursts at 26.6, 27.1, 27.7, 28.3); lanterns keep rising; the last 0.6 s quiet | end card: **Happy Diwali** / *to everyone on guard tonight.* / **Follow for more** (+0.8 s) | a slow drift, settled by 29.4 | crackle + soft boom per burst; a shimmer as the card lands | gold, white, magenta on navy |
+
+**Retimed after the review panel's pass 1** (2026-11-08: nothing fired before 6.6 s): a 2.6 s turn with a first tank shot at
+1.3 s, every beat ~2.2 s earlier, 28.2 s; the current times are the beat table at the top of `remotion/src/lib/defence003.ts`.
 
 The answer time: n/a (a showcase). What keeps them watching: a new firing every ~5 s, each bigger than the last (shell →
 gun burst → jet launch → missile), then the lit coast.
@@ -104,8 +108,8 @@ Independent review (fresh agent, 2026-11-08): verdict "fix first", 6 blockers, 5
 - B1 the glide at 3.4 starts inside the 4.0 s turn → **declined**: the house pattern on Defence #2 and NDA Life #2 (review
   I1 there: no still settle after the turn); the orbit's own test (one full turn, easing out only) still holds.
 - B2 "made-in-India" needs Arjun's build source; the carrier's fighter is Russian → **fixed**: HVF Avadi, Chennai (PRID
-  1757320) in § 8 and the caption *Designed by DRDO, built in Chennai.*; the fighter is generic, unnamed and untagged.
-- B3 "drill" only in the caption → **fixed**: the night line is *Drill over. Tonight, the coast lights up.*
+  1757320) in § 8 and the caption *DRDO-designed, built in Chennai.*; the fighter is generic, unnamed and untagged.
+- B3 "drill" only in the caption → **fixed**: the night line is *Drill over. The coast lights up.*
 - B4 the helicopter's circuit crosses the other events → **fixed**: it waits on its pad, rotor turning, until its beat.
 - B5 diyas under the caption → **fixed**: the pull-back frames the shore above y 1400 (tested).
 - B6 no shelf track → **fixed**: `epic-trailer` from 30.0 s (`motivational-sunrise` was NDA Life #2's; F13: never the same
