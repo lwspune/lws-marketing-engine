@@ -92,22 +92,24 @@ export const C = ({ color, children }: { color: string; children: React.ReactNod
 // the wrong options step back so the eye lands on the answer.
 // `until`: a looping reel (F27) un-lights the answer from then, so its last frame matches its first.
 // `crossed`: options struck out one by one before the answer (NDA Life #1's tour), each dimmed with a line through it.
-export function Chips({ t, labels, answer, at, top, w = 180, h = 72, gap = 20, size = 44, until = Infinity, crossed = [], accent }:
+export function Chips({ t, labels, answer, at, top, w = 180, h = 72, gap = 20, size = 44, until = Infinity, crossed = [], accent, solid = false }:
   { t: number; labels: string[]; answer: number; at: number; top: number; w?: number; h?: number; gap?: number; size?: number; until?: number;
-    crossed?: { i: number; at: number }[]; accent?: string }) {
+    crossed?: { i: number; at: number }[]; accent?: string; solid?: boolean }) {
   const P = usePalette(), back = 1 - prog(t, until, 0.5), A = accent ?? P.amber;
-  const on = prog(t, at, 0.6) * back, pulse = Math.sin(Math.PI * clamp01((t - at) / 0.7)), dim = 1 - 0.55 * prog(t, at + 0.3, 0.5) * back;
+  // `solid` (Most-asked NDA PYQ, 2026-11-16, review panel): the answer fills with the accent and the others dim on the same beat.
+  const on = prog(t, at, solid ? 0.15 : 0.6) * back, pulse = Math.sin(Math.PI * clamp01((t - at) / 0.7)),
+    dim = 1 - (solid ? 0.6 * prog(t, at, 0.2) : 0.55 * prog(t, at + 0.3, 0.5)) * back;
   const x0 = 540 - (labels.length * w + (labels.length - 1) * gap) / 2;
   return <>{labels.map((label, i) => {
     const hit = i === answer && on > 0, x = crossed.find(c => c.i === i), struck = x ? prog(t, x.at, 0.3) * back : 0;
-    const s = hit ? 1 + 0.07 * pulse : x ? 1 + 0.06 * Math.sin(Math.PI * clamp01((t - x.at) / 0.4)) : 1;
+    const s = hit ? 1 + (solid ? 0.15 : 0.07) * pulse : x ? 1 + 0.06 * Math.sin(Math.PI * clamp01((t - x.at) / 0.4)) : 1;
     return (
       <div key={label} style={{
         position: 'absolute', left: x0 + i * (w + gap), top, width: w, height: h, borderRadius: h / 2, boxSizing: 'border-box',
         display: 'flex', alignItems: 'center', justifyContent: 'center', transform: `scale(${s})`,
         border: `${hit ? 2 + on : 2}px solid ${hit ? tint(A, 0.25 + 0.6 * on) : tint(P.ink, 0.14)}`,
-        background: hit ? tint(A, 0.12 * on) : 'transparent', boxShadow: hit ? `0 6px 22px ${tint(A, 0.25 * on)}` : 'none',
-        opacity: i === answer ? 1 : dim * (1 - 0.5 * struck), color: hit && on > 0.5 ? A : P.ink, ...hand(size), paddingTop: 2,
+        background: hit ? tint(A, (solid ? 0.95 : 0.12) * on) : 'transparent', boxShadow: hit ? `0 6px 22px ${tint(A, (solid ? 0.45 : 0.25) * on)}` : 'none',
+        opacity: i === answer ? 1 : dim * (1 - 0.5 * struck), color: hit && on > 0.5 ? (solid ? '#fff' : A) : P.ink, ...hand(size), paddingTop: 2,
         textDecoration: struck > 0.5 ? 'line-through' : 'none', textDecorationThickness: 4,
       }}>{label}</div>
     );
