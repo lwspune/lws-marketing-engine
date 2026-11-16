@@ -48,6 +48,9 @@ GoPost runs on the laptop meanwhile (CLAUDE.md → "GoPost local"). When https:/
 remove the Windows task "GoPost local" and its node processes; check the Meta app's webhook subscription survived two
 weeks of failed deliveries (Meta may switch it off); stop pg_cron calling every minute (the likely cause of the Hobby
 limit: call only when a publication or snapshot is due); then remove `.claude/worktrees/local-gopost` (junction first).
+WhatsApp to +91 76206 99213 meanwhile: founder shares screenshots (2026-11-16). A Cloudflare quick tunnel to the laptop
+(runner re-points the Meta app's webhook on each start) would bring WhatsApp + instant DMs + ad auto-replies back; founder:
+"leave that for now".
 Parked meanwhile: Sound Mind `sm-007-30-second-reset` and `sm-008-the-last-one-to-eat` (overdue, taken back to Ready
 2026-11-16, founder: "park").
 

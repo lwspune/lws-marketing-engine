@@ -457,7 +457,8 @@ laptop at **http://localhost:3005** from its own worktree `.claude/worktrees/loc
 times (`src/lib/domain/localSchedule.ts`): publish + snapshots every minute, leads hourly, Insights 03:00 IST, plus an hourly
 chat pull (`messages-backfill`, @lws.pune, @pyqvault_, Page "LWS Pune"; 150 chats on start, 40 after) because Meta's webhook
 can't reach a laptop. Log: `%TEMP%\gopost-local\run.log`. Laptop asleep = nothing runs; it catches up on waking. Not covered:
-WhatsApp messages (GoPost misses them; read the numbers in WhatsApp Web), ad-chat auto-replies, the Admissions AI feed (it
+WhatsApp messages to +91 76206 99213 (an API number, so not on WhatsApp Web: the founder shares screenshots of its chats
+in the Claude Code chat; judge them and add leads with `npm run leads:add -- --channel=whatsapp --via="+91 76206 99213"`), ad-chat auto-replies, the Admissions AI feed (it
 catches up by cursor once Vercel is back). New code reaches it only by `git -C .claude/worktrees/local-gopost merge main` +
 `npm run local -- --build` (stop the task first). Run it from `C:\` (upper case): from `c:\` vitest/Next load two copies of
 their packages ("No test suite found"). **When Vercel is back:** `Unregister-ScheduledTask "GoPost local"`, stop its node
