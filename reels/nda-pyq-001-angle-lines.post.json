@@ -3,14 +3,14 @@
   "project": "pyq-vault",
   "kind": "reel",
   "title": "Most-asked NDA PYQ #1 · Angle between two lines (8 NDA papers): NDA 2020 (I) Q59, 120°",
-  "video": "nda-pyq-001-angle-lines.mp4",
+  "video": "nda-pyq-001-angle-lines-voice.mp4",
   "youtubeVideo": "nda-pyq-001-angle-lines-yt.mp4",
   "cover": "nda-pyq-001-angle-lines-cover.png",
   "captions": {
-    "instagram": "Most-asked NDA PYQ #1 · NDA Maths · Straight Lines\nQuestions like this came in 8 NDA papers: 2017 (I), 2017 (II), 2018 (I), 2018 (II), 2019 (II), 2020 (I), 2021 (I), 2025 (II).\n\nNDA 2020 (I), Q59: What is the obtuse angle between the lines whose slopes are 2 − √3 and 2 + √3?\n(a) 105° (b) 120° (c) 135° (d) 150°\nComment your answer before you watch 👇\n\nAnswer: (b) 120°\n1. tan θ = |(m₁ − m₂) / (1 + m₁m₂)|. This gives the ACUTE angle.\n2. m₁m₂ = (2 − √3)(2 + √3) = 4 − 3 = 1, so 1 + m₁m₂ = 2. And |m₁ − m₂| = 2√3.\n3. tan θ = 2√3 / 2 = √3, so θ = 60°.\n4. 60° isn't an option: the question asks for the obtuse angle. 180° − 60° = 120°.\nCheck: 2 − √3 = tan 15° and 2 + √3 = tan 75°, and 75° − 15° = 60°.\n\nSave this 📌 for revision. Follow @lws.pune for Most-asked NDA PYQ #2.\nPractise every Straight Lines PYQ free, chapter-wise → link in bio (PYQ Vault).\n\n#NDA #NDAMaths #NDA2027 #NDAPreparation #DefenceAspirants #NDAPYQ #StraightLines #LWSPune",
+    "instagram": "Most-asked NDA PYQ #1 · NDA Maths · Straight Lines\nQuestions like this came in 8 NDA papers: 2017 (I), 2017 (II), 2018 (I), 2018 (II), 2019 (II), 2020 (I), 2021 (I), 2025 (II).\n\nNDA 2020 (I), Q59: What is the obtuse angle between the lines whose slopes are 2 − √3 and 2 + √3?\n(a) 105° (b) 120° (c) 135° (d) 150°\nPause and solve it, then comment your answer 👇\n\nAnswer: (b) 120°\n1. tan θ = |(m₁ − m₂) / (1 + m₁m₂)|. This gives the ACUTE angle.\n2. m₁m₂ = (2 − √3)(2 + √3) = 4 − 3 = 1, so 1 + m₁m₂ = 2. And |m₁ − m₂| = 2√3.\n3. tan θ = 2√3 / 2 = √3, so θ = 60°.\n4. 60° isn't an option: the question asks for the obtuse angle. 180° − 60° = 120°.\nCheck: 2 − √3 = tan 15° and 2 + √3 = tan 75°, and 75° − 15° = 60°.\n\nSave this 📌 for revision. Follow @lws.pune for Most-asked NDA PYQ #2.\nPractise every Straight Lines PYQ free, chapter-wise → link in bio (PYQ Vault).\n\n#NDA #NDAMaths #NDA2027 #NDAPreparation #DefenceAspirants #NDAPYQ #StraightLines #LWSPune",
     "facebook": "Most-asked NDA PYQ #1 · NDA Maths · Straight Lines. Questions like this came in 8 NDA papers (2017 to 2025).\n\nNDA 2020 (I), Q59: the obtuse angle between the lines with slopes 2 − √3 and 2 + √3? (a) 105° (b) 120° (c) 135° (d) 150°\n\nAnswer (b) 120°. tan θ = |(m₁ − m₂)/(1 + m₁m₂)|: here m₁m₂ = 1, so tan θ = 2√3/2 = √3 and θ = 60°, the acute angle. Obtuse = 180° − 60° = 120°. Check: the slopes are tan 15° and tan 75°.\n\nPractise NDA PYQs free, chapter-wise: https://www.pyqvault.com\n\n#NDA #NDAMaths #LWSPune",
     "youtube": {
-      "title": "Asked in 8 NDA papers: angle between two lines #NDA #shorts",
+      "title": "Questions like this came in 8 NDA papers: angle between two lines #NDA #shorts",
       "description": "Most-asked NDA PYQ #1. Questions like this came in 8 NDA maths papers (2017 to 2025). NDA 2020 (I) Q59: the obtuse angle between lines with slopes 2 − √3 and 2 + √3 is 120°. tan θ = |(m₁ − m₂)/(1 + m₁m₂)| gives the acute angle, 60°; the obtuse one is 180° − 60°.\n\nPractise NDA PYQs free, chapter-wise: pyqvault.com\n\n#NDA #NDAMaths #Shorts"
     }
   }
