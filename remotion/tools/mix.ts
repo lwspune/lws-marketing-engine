@@ -44,6 +44,7 @@ const REELS: Record<string, { lib: string; file: string }> = {
   d001: { lib: '../src/lib/defence001.ts', file: 'public/nda-defence-001-army-ranks' },
   d002: { lib: '../src/lib/defence002.ts', file: 'public/nda-defence-002-jets' },
   d003: { lib: '../src/lib/defence003.ts', file: 'public/nda-defence-003-diwali' },
+  q001: { lib: '../src/most-asked/001.ts', file: 'public/nda-pyq-001-angle-lines' },
   '022': { lib: '../src/lib/reel022.ts', file: 'public/nda-maths-022-complete-square' },
   '023': { lib: '../src/lib/reel023.ts', file: 'public/nda-maths-023-derivative-cycle' },
   '024': { lib: '../src/lib/reel024.ts', file: 'public/nda-maths-024-function-range' },

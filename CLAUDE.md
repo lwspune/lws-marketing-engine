@@ -288,6 +288,11 @@ remotion/                # TRIAL: reels in Remotion (React + SVG, frame-by-frame
   src/shapes.tsx         #   RoundBox (rounded 3D boxes, framework F8); camera zooms are `tween` keys (motion.ts, F9)
   src/Reel014.tsx        #   first 3D reel (@remotion/three + three.js, GPU via ANGLE); `npm run music:014`,
                          #   `render:014`, `cover:014` write to ../reels/. Runbook: reels/visual-reel-workflow.md
+  src/MostAsked.tsx      #   Most-asked NDA PYQ template (@lws.pune, framework F45): one data file per reel in
+                         #   src/most-asked/NNN.ts (drafted from PYQ Vault by ../reels/tools/most-asked-draft.mjs; `--list`
+                         #   ranks the question types by papers), timeline/layout/sound/voice from src/lib/mostAsked.ts;
+                         #   tests/mostAsked.test.ts checks every data file. Maths by KaTeX from ../stories/vendor/katex,
+                         #   copied to public/katex (git-ignored) by `npm run katex:sync` (the render scripts run it)
   music/*.json           #   music spec per reel → reels/tools/music.mjs renders engine.js music offline to WAV, or cuts a
                          #   music-shelf track ("track": "<id>", reels/music-shelf.json; MP3s in public/music-shelf/, git-ignored)
   tests/deps.test.ts     #   package guard: exact versions, npm registry only, no unread install scripts. Reel toolkit
