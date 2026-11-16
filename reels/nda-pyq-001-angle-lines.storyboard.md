@@ -1,5 +1,9 @@
 # nda-pyq-001-angle-lines storyboard
 
+> **Superseded the same day (founder, 2026-11-16: "lets keep it lean, and scalable").** #1 is now made from the series'
+> template: [most-asked-template.storyboard.md](most-asked-template.storyboard.md). This file is kept as the record of the
+> first, hand-built version and its review.
+
 **Series: Most-asked NDA PYQ** (founder, 2026-11-16: "this or similar pyq was asked 8 times in NDA Maths paper. then pyq q
 and options. then their step by step solution"). One reel a week, on the white board, alongside the NDA life / defence /
 SSB mix (F41). #1 = the joint most-asked type in PYQ Vault's NDA maths repeat analysis.
