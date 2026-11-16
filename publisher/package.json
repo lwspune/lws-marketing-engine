@@ -31,7 +31,8 @@
     "leads:sheet:add": "tsx scripts/leads-sheet-add.ts",
     "leads:sheets": "tsx scripts/leads-sheets.ts",
     "leads:pyqvault": "tsx scripts/leads-pyqvault.ts",
-    "results": "tsx scripts/reel-results.ts"
+    "results": "tsx scripts/reel-results.ts",
+    "local": "tsx scripts/local-gopost.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.5.2",
