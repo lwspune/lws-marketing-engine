@@ -1,4 +1,4 @@
-# @lws.pune reel framework (v1.18, 2026-11-05)
+# @lws.pune reel framework (v1.19, 2026-11-16)
 
 How every new @lws.pune reel is made, one numbered point at a time. Same standard as @pyqvault_'s
 (`pyqvault-framework.md`, founder 2026-10-20): **every point has a reason**, and **no point is added, changed or dropped
@@ -60,6 +60,19 @@ hands and boots). How to use it: `visual-reel-workflow.md` → Miniature look. �
 to keep improving the quality of reels"; NDA Life #2 made both ways, and on 2026-11-05 the founder chose the new look.
 Plain flat colours, frozen scenery and pasted-on objects read as cheap toys. · *Check:* the reel imports `MiniatureFinish`
 and the kit's pieces; stills show no black board, no white halo and road or accent colours as vivid as before. · 📌
+
+**F45 · Most-asked NDA PYQ, one a week.** Inside the F41 pause, one maths reel a week: the NDA question type PYQ Vault's
+repeat analysis shows asked in the most papers (the published `nda-maths` homework plan's groups, most papers first; a
+`type` group is worded "Questions like this: N NDA papers", a `repeat` group "Asked in N NDA papers", as PYQ Vault's
+repeat line words them). The founder's format: frame 0 has the count, the papers ("2017 · I"…), the paper and question
+number, and the question with its own options (F4's quiz is kept for this series); then the solution one line per step,
+each step drawn on the picture; the twist where there is one; then a short check; end card "Follow for #N+1". White
+board, 2D (F34, F22 and F44 are not used: written steps gain nothing from 3D); ≤ 20 s. Steps on screen are this series'
+exception to F7. On screen `MOST-ASKED NDA PYQ #N · <CHAPTER>`; slug `nda-pyq-NNN-<topic>`. Template
+`remotion/src/NdaPyq001.tsx` + `src/lib/ndaPyq001.ts`. · *Why:* the founder (2026-11-16: "we have most frequent maths
+pyqs. can we make reels on those. like this or similar pyq was asked 8 times in NDA Maths paper. then pyq q and options.
+then their step by step solution"); a question NDA keeps asking is proof on frame 0 and worth saving. · *Check:* the
+count and papers equal the group's sittings (the reel's tests); the answer re-derived (F10). · 🧪 L82
 
 **F1 · NDA maths concepts first, from proven ideas.** ⏸ paused 2026-11-02 (F41). The reel explains one NDA maths idea; a real NDA PYQ is named in the
 caption when one fits, but a good concept isn't blocked for lack of one. Ideas come from the @lws.pune list in
@@ -294,6 +307,7 @@ counting dice outcomes; cards never overlap or crop while explained; the hold �
 
 | Version | Date | Change | Why |
 |---|---|---|---|
+| v1.19 | 2026-11-16 | F45 added: Most-asked NDA PYQ, one maths reel a week inside the F41 pause, in the founder's format (count + papers + question and options on frame 0, steps drawn on the picture, white board 2D). | Founder, 2026-11-16, after seeing that PYQ Vault's repeat analysis ranks NDA question types by papers. First: #1 angle between two lines (8 papers). Measured by L82. |
 | v1.18 | 2026-11-05 | F44 added: the miniature look (`remotion/src/miniature.tsx`) on every 3D diorama reel. | Founder, 2026-11-04: "we need to keep improving the quality of reels"; on 2026-11-05 chose NDA Life #2's new look over the old one (before/after pair). |
 | v1.14 | 2026-11-02 | F13: music from the Pixabay shelf (`reels/music-shelf.json`, patriotic for NDA life and defence) instead of music made in code. | Founder, 2026-11-02: "you can use pixabay patriotic music for background … going forward start using pixabay music". |
 | v1.15 | 2026-11-03 | F2: a pacing floor: captions ≥ 1.4 s on screen, glides ≥ 1.5 s, a 3D opening turn ≥ 4 s. | Founder, 2026-11-03, on NDA Life #1's first cut (17.6 s, glides 0.8–1.2 s, two captions under 1 s): "seems fast". Re-cut at 24.6 s. L80. |

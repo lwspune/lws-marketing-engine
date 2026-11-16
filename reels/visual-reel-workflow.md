@@ -203,7 +203,9 @@ they start (`remotion/tools/tempDir.ts`, wired in `remotion.config.ts`); `npm ru
    with steam, a take-off) gets its own test over its whole window, from start to end: the object that makes it is
    whole in frame, big enough to read (≥ ~100 px), not hidden behind a building or tree (keep that sight line clear),
    and the camera has stopped moving before it starts (L81: in NDA Life #2 the review panel found the mist, the ship,
-   the flag and the take-off off frame or tiny, across both passes).
+   the flag and the take-off off frame or tiny, across both passes). **A zoom must show** (L83): never zoom about a point that
+   straight lines pass through (lines through the zoom centre look unchanged); pan the focus while zooming and test that
+   the focus moves on screen (Most-asked #1: P moves ≥ 80 px in its push).
 3. **Caption times:** set each caption's slot in the timeline. No voiceover: @pyqvault_ dropped it in framework v1.33
    (L43: 5 voiced reels, no clear gain), so there is one silent render.
 4. **Scene:** the 3D figure in a `ThreeCanvas` band; the question card, captions, working and end card are
