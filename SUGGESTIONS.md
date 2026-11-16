@@ -43,6 +43,17 @@ when convenient (Account → Access Tokens; Project Settings → Database → re
 
 ## Deferred improvements
 
+### When Vercel is back: retire GoPost local (logged 2026-11-16; founder expects ~2 weeks)
+GoPost runs on the laptop meanwhile (CLAUDE.md → "GoPost local"). When https://gopostapp.vercel.app answers again:
+remove the Windows task "GoPost local" and its node processes; check the Meta app's webhook subscription survived two
+weeks of failed deliveries (Meta may switch it off); stop pg_cron calling every minute (the likely cause of the Hobby
+limit: call only when a publication or snapshot is due); then remove `.claude/worktrees/local-gopost` (junction first).
+Parked meanwhile: Sound Mind `sm-007-30-second-reset` and `sm-008-the-last-one-to-eat` (overdue, taken back to Ready
+2026-11-16, founder: "park").
+
+### tests/db/ads.test.ts: 5 tests fail because the test ad's dates have passed (found 2026-11-16)
+"This ad ends within a day": the fixture uses fixed dates. Make them relative to today.
+
 ### A separate list of review-panel critics for each project (founder, 2026-10-27; "for now okay")
 F38 runs the same four critics (Drama, Colour, Motion, Sound) on every @lws.pune reel (dropped on @pyqvault_ 2026-10-30, framework v1.36: no gain on views, L73). The founder wants
 each project to have its own list of reviewers (e.g. @lws.pune, @pyqvault_, Sound Mind each choosing which critics and
