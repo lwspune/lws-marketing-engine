@@ -26,6 +26,7 @@ const REELS: Record<string, { lib: string; file: string }> = {
   d001: { lib: '../src/lib/defence001.ts', file: 'public/nda-defence-001-army-ranks' },
   '028': { lib: '../src/lib/reel028.ts', file: 'public/nda-maths-028-trig-lines' },
   pm005: { lib: '../src/lib/pm005.ts', file: 'public/pv-maths-005-first-principles' },
+  q001: { lib: '../src/most-asked/001.ts', file: 'public/nda-pyq-001-angle-lines' },
 };
 const id = process.argv[2], reel = REELS[id];
 if (!reel) throw new Error(`usage: node tools/voice.ts <${Object.keys(REELS).join(' | ')}>`);

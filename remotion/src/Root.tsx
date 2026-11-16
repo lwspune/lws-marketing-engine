@@ -50,8 +50,8 @@ import { Reel028 } from './Reel028.tsx';
 import { Defence001 } from './Defence001.tsx';
 import { Defence002, DEFENCE002_DURATION } from './Defence002.tsx';
 import { Defence003, DEFENCE003_DURATION } from './Defence003.tsx';
-import { NdaPyq001 } from './NdaPyq001.tsx';
-import { DURATION as DURATION_Q001 } from './lib/ndaPyq001.ts';
+import { MostAsked } from './MostAsked.tsx';
+import { SPEC as SPEC_Q001, DURATION as DURATION_Q001 } from './most-asked/001.ts';
 import { DURATION as DURATION_D001 } from './lib/defence001.ts';
 import { Story001 } from './Story001.tsx';
 import { Life001, LIFE001_DURATION } from './Life001.tsx';
@@ -270,8 +270,8 @@ export const Root = () => (
     <Still id="Defence002Cover" component={Defence002} width={1080} height={1920} defaultProps={{ cover: true }} />
     <Composition id="Defence003" component={Defence003} durationInFrames={Math.round(DEFENCE003_DURATION * 30)} fps={30} width={1080} height={1920} defaultProps={{ cover: false }} />
     <Still id="Defence003Cover" component={Defence003} width={1080} height={1920} defaultProps={{ cover: true }} />
-    <Composition id="NdaPyq001" component={NdaPyq001} durationInFrames={Math.round(DURATION_Q001 * 30)} fps={30} width={1080} height={1920} defaultProps={{ cover: false }} />
-    <Still id="NdaPyq001Cover" component={NdaPyq001} width={1080} height={1920} defaultProps={{ cover: true }} />
+    <Composition id="MostAsked001" component={MostAsked} durationInFrames={Math.round(DURATION_Q001 * 30)} fps={30} width={1080} height={1920} defaultProps={{ spec: SPEC_Q001, cover: false, voiced: false }} />
+    <Still id="MostAsked001Cover" component={MostAsked} width={1080} height={1920} defaultProps={{ spec: SPEC_Q001, cover: true }} />
     <Composition id="Story001" component={Story001} durationInFrames={Math.round(DURATION_S001 * 30)} fps={30} width={1080} height={1920} defaultProps={{ cover: false }} />
     <Still id="Story001Cover" component={Story001} width={1080} height={1920} defaultProps={{ cover: true }} />
     <Composition id="Life001" component={Life001} durationInFrames={Math.round(LIFE001_DURATION * 30)} fps={30} width={1080} height={1920} defaultProps={{ cover: false }} />
