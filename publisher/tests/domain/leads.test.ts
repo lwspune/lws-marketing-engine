@@ -83,6 +83,9 @@ describe("sourceLabel", () => {
     expect(sourceLabel({ channel: "instagram", account: "@lws.pune", fromAd: true })).toBe("Instagram @lws.pune (ad)");
     expect(sourceLabel({ channel: "whatsapp", account: "+91 76206 99213", fromAd: false })).toBe("WhatsApp +91 76206 99213");
   });
+  it("calls LWS Pune's own app by its name (founder, 2026-11-20: source \"LWS Pune App\")", () => {
+    expect(sourceLabel({ channel: "app", account: null, fromAd: false })).toBe("LWS Pune App");
+  });
 });
 
 describe("transcript", () => {

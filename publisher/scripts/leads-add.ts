@@ -1,6 +1,7 @@
 // Add leads from chats GoPost can't see, after the founder approves each one (migration 0018).
 //
 //   npm run leads:add -- --org=lws-pune --channel=whatsapp --via="+91 91563 10546" --file=leads.json
+//   npm run leads:add -- --org=lws-pune --channel=app --file=leads.json   (LWS Pune App sign-ups, 0031: no number to name)
 //
 // leads.json: [{ "phone", "date" (ISO), "name"?, "course"?, "from_ad"?, "reason"? }], written in a Claude Code chat
 // after reading those chats (e.g. WhatsApp Web, read-only). Every number must be usable, or nothing is added.
@@ -13,7 +14,8 @@ interface Row { phone: string; date: string; name?: string; course?: string; fro
 
 run(async () => {
   const f = flags();
-  const orgSlug = need(f, "org"), channel = need(f, "channel"), via = need(f, "via");
+  const orgSlug = need(f, "org"), channel = need(f, "channel");
+  const via = channel === "app" ? null : need(f, "via");
   const rows = JSON.parse(readFileSync(need(f, "file"), "utf8")) as Row[];
   if (!Array.isArray(rows) || !rows.length) throw new Error("The file must hold a list of leads.");
 

@@ -434,6 +434,12 @@ POST, so the feed answered each (cursor, limit) it had once answered empty with 
 waited. `force-dynamic` and a `no-store` response header did not stop it. The service-role client (`src/lib/supabase/admin.ts`)
 now sends every request `no-store` (`tests/platforms/adminClient.test.ts`); any other `fetch` a GET route makes must say
 `cache: "no-store"` too.
+**LWS Pune App sign-ups (0031, founder 2026-11-20):** the app runs on Appx; its admin list
+(https://cms.appx.co.in/reports/users: name, email, phone, state, sign-up time, newest first, paid users included) has no
+feed, so in "update leads" Claude reads it in Chrome, read-only (DataTables API: `page.len(100)`, read pages until past the
+newest app lead; the browser tool cuts output at ~1,000 characters, so read ~18 rows at a time, no emails) and adds them with
+`npm run leads:add -- --org=lws-pune --channel=app --file=…` (channel `app`, shown "LWS Pune App", no `--via`). Skip the
+app-store reviewer account "App Review" (8989898989). First import: sign-ups from 1 Jun 2026 (founder), 189 → 169 new.
 **Leads from chats GoPost can't see (0018, founder 2026-10-21):** e.g. +91 91563 10546 (the SPI ad number, not connected):
 read in WhatsApp Web through Claude in Chrome, read-only; opening an unread chat marks it read, so judge unread ones by
 their preview or ask first. The founder approves the verdicts, then `npm run leads:add -- --org=lws-pune --channel=whatsapp
