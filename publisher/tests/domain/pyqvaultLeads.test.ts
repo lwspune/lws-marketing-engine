@@ -33,6 +33,14 @@ describe("feedLeads", () => {
     expect(lead).toMatchObject({ name: null, course: "NDA", class_level: null, reason: "Agreed to be contacted on PYQ Vault (NDA quiz)" });
   });
 
+  it("makes a Maharashtra SSC (Class 10) lead from the board feed (founder, 2026-11-20)", () => {
+    const [lead] = feedLeads("pyqvault_board", [row({ exams: ["mh-ssc-10"], stage: "class-9-10" })]).leads;
+    expect(lead).toMatchObject({
+      course: "MH SSC (Class 10)", class_level: "9-10",
+      reason: "Agreed to be contacted on PYQ Vault (MH SSC Class 10), Pune",
+    });
+  });
+
   it("names AFCAT and keeps exams in a fixed order", () => {
     expect(feedLeads("pyqvault_account", [row({ exams: ["afcat", "nda"] })]).leads[0].course).toBe("NDA, AFCAT");
   });

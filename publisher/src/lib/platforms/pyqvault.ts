@@ -10,7 +10,7 @@ export const PYQVAULT_BASE = "https://www.pyqvault.com";
 export class PyqvaultApiError extends Error {}
 
 export async function fetchDefenceLeads(
-  cfg: PyqvaultConfig, input: { source: "account" | "quiz"; after: string | null; limit: number },
+  cfg: PyqvaultConfig, input: { source: "account" | "quiz" | "board"; after: string | null; limit: number },
 ): Promise<{ leads: PyqvaultLead[]; next: string | null }> {
   const q = new URLSearchParams({ source: input.source, limit: String(input.limit) });
   if (input.after) q.set("after", input.after);

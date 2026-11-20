@@ -421,7 +421,10 @@ there, `PYQVAULT_LEADS_SECRET` here); GoPost holds no key to PYQ Vault's databas
 (`src/lib/domain/pyqvaultLeads.ts`: course "NDA, CDS…", class from stage, city in the note) → `import_feed_rows` (leads +
 cursor in one transaction; channel `website`, `page` "PYQ Vault · account" / "PYQ Vault · quiz"). A feed that can't be read
 shows one line on the Leads page. `npm run leads:pyqvault -- --org=lws-pune [--dry-run]` runs it by hand and registers the
-feeds. SETUP.md step 13. A student marked "Not a lead" comes back only if they change their PYQ Vault profile again.
+feeds. SETUP.md step 13. A student marked "Not a lead" comes back only if they change their PYQ Vault profile again. **Board feed (0032 here, PYQ Vault 0276, founder 2026-11-20):** a third feed
+`pyqvault_board` (`source=board`) brings Maharashtra SSC (Class 10) students with a mobile + the consent tick, course "MH SSC
+(Class 10)", page "PYQ Vault · MH SSC 10" (for the NDA Foundation course); its own cursor, so it read every such student from
+the start (20 on 2026-11-20).
 **Admissions feed (0029, founder 2026-10-26):** Admissions AI (the aptitude test app, where LWS's counsellors and
 telecallers call leads) reads every `lws-pune` lead with an Indian mobile, whatever the course, from `GET
 /api/feeds/admissions` every hour, behind `ADMISSIONS_LEADS_SECRET` (`GOPOST_LEADS_SECRET` there); it holds no key to this
