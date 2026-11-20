@@ -399,7 +399,9 @@ sorting in a Claude Code chat: `npm run leads:screen -- --org=lws-pune --whatsap
 "New message from" and "Request a Call Back") are read in a Claude Code chat through the Gmail connector, that sender
 only (no Gmail access for GoPost), and added with `npm run leads:website -- --org=lws-pune --file=<[{date,text}]>`
 (`parseFormEmail` + `mergeFormLeads` → `add_website_leads`): channel `website`, the form's page in `page`. Next time,
-search `from:lws.adacoount@gmail.com after:<newest website lead date>`. Skip test entries (first import: "test abc",
+search `from:(lws.adacoount@gmail.com OR harsh.koreanalytix@gmail.com) after:<newest website lead date>` (since ~21 Oct 2026
+the new site lwspune.in mails from harsh.koreanalytix@gmail.com, subject "New message from "LWS Pune""; most of its entries
+are also in the popup form sheet, so few are new). Skip test entries (first import: "test abc",
 "ABC XYZ", "LWS Foundation 8523697412", "Rajeev Thakkar 8526974562").
 **Website lead sheets (0026, founder 2026-10-25):** lwspune.com's NDA age calculator and popup form write to a Google Sheet
 kept by the web agency ("Defence Age Calculator Data- LWS Pune", tabs "Age Calculator" and "Popup Form Data"). The hourly
