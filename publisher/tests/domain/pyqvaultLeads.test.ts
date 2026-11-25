@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { feedLeads, type PyqvaultLead } from "@/lib/domain/pyqvaultLeads";
+import { FEEDS, feedLeads, type PyqvaultLead } from "@/lib/domain/pyqvaultLeads";
 
 // PYQ Vault's defence students → leads (founder, 2026-10-25). PYQ Vault decides who counts (consent + NDA/CDS/AFCAT);
 // this only shapes each one for the Leads list and drops what a phone call can't use.
@@ -37,8 +37,14 @@ describe("feedLeads", () => {
     const [lead] = feedLeads("pyqvault_board", [row({ exams: ["mh-ssc-10"], stage: "class-9-10" })]).leads;
     expect(lead).toMatchObject({
       course: "MH SSC (Class 10)", class_level: "9-10",
-      reason: "Agreed to be contacted on PYQ Vault (MH SSC Class 10), Pune",
+      reason: "Agreed to be contacted on PYQ Vault (school exams), Pune",
     });
+  });
+
+  it("names Homi Bhabha students by standard; the board feed is now 'school exams' (founder, 2026-11-25)", () => {
+    expect(feedLeads("pyqvault_board", [row({ exams: ["homi-bhabha-9"] })]).leads[0].course).toBe("Homi Bhabha (Std 9)");
+    expect(feedLeads("pyqvault_board", [row({ exams: ["homi-bhabha-6"] })]).leads[0].course).toBe("Homi Bhabha (Std 6)");
+    expect(FEEDS.pyqvault_board.page).toBe("PYQ Vault · school exams");
   });
 
   it("names AFCAT and keeps exams in a fixed order", () => {
