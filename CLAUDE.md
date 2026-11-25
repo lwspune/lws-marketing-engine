@@ -424,7 +424,8 @@ shows one line on the Leads page. `npm run leads:pyqvault -- --org=lws-pune [--d
 feeds. SETUP.md step 13. A student marked "Not a lead" comes back only if they change their PYQ Vault profile again. **Board feed (0032 here, PYQ Vault 0276, founder 2026-11-20):** a third feed
 `pyqvault_board` (`source=board`) brings Maharashtra SSC (Class 10) students with a mobile + the consent tick, course "MH SSC
 (Class 10)", page "PYQ Vault · MH SSC 10" (for the NDA Foundation course); its own cursor, so it read every such student from
-the start (20 on 2026-11-20).
+the start (20 on 2026-11-20). From 2026-11-25 it also carries Homi Bhabha students (`homi-bhabha-6`, `-9`; PYQ Vault 0287),
+course "Homi Bhabha (Std 6/9)"; the feed's page is now "PYQ Vault · school exams" (rewound once to pick up earlier sign-ups).
 **Admissions feed (0029, founder 2026-10-26):** Admissions AI (the aptitude test app, where LWS's counsellors and
 telecallers call leads) reads every `lws-pune` lead with an Indian mobile, whatever the course, from `GET
 /api/feeds/admissions` every hour, behind `ADMISSIONS_LEADS_SECRET` (`GOPOST_LEADS_SECRET` there); it holds no key to this
