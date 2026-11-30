@@ -24,6 +24,7 @@ const REELS: Record<string, { lib: string; file: string }> = {
   pp009b: { lib: '../src/lib/pp009b.ts', file: 'public/pv-physics-009b-wing-mirror' },
   pc008: { lib: '../src/lib/pc008.ts', file: 'public/pv-chem-008-packing' },
   d001: { lib: '../src/lib/defence001.ts', file: 'public/nda-defence-001-army-ranks' },
+  pw001: { lib: '../src/lib/pw001.ts', file: 'public/pv-watch-001-xz-distance' },
   '028': { lib: '../src/lib/reel028.ts', file: 'public/nda-maths-028-trig-lines' },
   pm005: { lib: '../src/lib/pm005.ts', file: 'public/pv-maths-005-first-principles' },
   q001: { lib: '../src/most-asked/001.ts', file: 'public/nda-pyq-001-angle-lines' },
