@@ -154,6 +154,8 @@ import { DURATION as DURATION_SM014 } from './lib/sm014.ts';
 import { SoundMind015 } from './SoundMind015.tsx';
 import { DURATION as DURATION_SM015 } from './lib/sm015.ts';
 import { SceneStory, sceneStoryFrames } from './SceneStory.tsx';
+import { PvWatch001 } from './PvWatch001.tsx';
+import { DURATION as DURATION_PW001 } from './lib/pw001.ts';
 
 export const Root = () => (
   <>
@@ -332,5 +334,7 @@ export const Root = () => (
     {/* Sound Mind scene-story carousels: one frame per slide; the post comes in with --props (soundmind/render.mjs) */}
     <Composition id="SceneStory" component={SceneStory} durationInFrames={1} fps={1} width={1080} height={1350} defaultProps={{ post: null }}
       calculateMetadata={({ props }) => ({ durationInFrames: sceneStoryFrames(props.post) })} />
+    <Composition id="PvWatch001" component={PvWatch001} durationInFrames={Math.round(DURATION_PW001 * 30)} fps={30} width={1080} height={1920} defaultProps={{ audio: true }} />
+    <Composition id="PvWatch001Silent" component={PvWatch001} durationInFrames={Math.round(DURATION_PW001 * 30)} fps={30} width={1080} height={1920} defaultProps={{ audio: false }} />
   </>
 );
