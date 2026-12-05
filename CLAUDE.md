@@ -468,7 +468,9 @@ reads `smb_message_echoes` (sent from the phone → `out`) and `history` (old ch
 Provider status (App Review; the portfolio is verified): SETUP.md step 10.
 **1,000-row cap (found 2026-10-25):** Supabase returns at most 1,000 rows per request whatever `.limit()` says (the Leads page
 showed "1000 leads" of ~2,300). Any list that can grow past that reads through `allRows` (`src/lib/supabase/pages.ts`) with a
-unique tie-breaker in the order.
+unique tie-breaker in the order. **Leads page paged (0030, 2026-10-28):** drawing all ~4,800 leads made `/leads` slow, so it
+shows 100 at a time (`?page=`, Older/Newer) with a server-side search by name, email or number (`?q=`,
+`src/lib/domain/leadList.ts`); totals are counts. Only the download reads every lead (`loadLeads`).
 **Note:** `TEST_DATABASE_URL` is the same database as `DATABASE_URL` (tests roll back), so
 `db:migrate` changes the live schema; dry-run a new migration in a rolled-back transaction first.
 **Address and name (2026-10-19, founder):** the app is **GoPost** at **https://gopostapp.vercel.app** (no "LWS":
