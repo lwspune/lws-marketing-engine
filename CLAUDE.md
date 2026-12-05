@@ -445,6 +445,13 @@ newest app lead; the browser tool cuts output at ~1,000 characters, so read ~18 
 `npm run leads:add -- --org=lws-pune --channel=app --file=…` (channel `app`, shown "LWS Pune App", no `--via`). Skip the
 app-store reviewer account "App Review" (8989898989). First import: sign-ups from 1 Jun 2026 (founder), 189 → 169 new. **From 25 Nov 2026 only
 sign-ups whose State is Maharashtra** (founder: "going forward import only maharashtra leads"); earlier ones stay.
+**Leads already in EIS (0033, founder 2026-12-05):** EIS ("Easy Institute Software", https://eisdigital.com/cloud/ezeon/enquirySearch)
+is where LWS's staff enter enquiries. At the end of every "update leads", Claude reads its Enquiry List in Chrome, read-only
+(newest first; Contact cells of rows dated since the last check; EIS has a bulk-delete link nearby: never click it), and
+`npm run leads:eis -- --org=lws-pune --file=<["9607267177",…]> [--dry-run]` marks every GoPost lead with one of those numbers
+(`leads.eis_at`, `mark_leads_in_eis`, service role only; `src/lib/domain/eis.ts`). Marked leads leave the Leads page and the
+Excel download (the page says how many); the row stays, so no import adds that number again. Clearing `eis_at` undoes it.
+Admissions AI keeps whatever it already received. First check: 12 of EIS's newest 25 enquiries were GoPost leads.
 **Leads from chats GoPost can't see (0018, founder 2026-10-21):** e.g. +91 91563 10546 (the SPI ad number, not connected):
 read in WhatsApp Web through Claude in Chrome, read-only; opening an unread chat marks it read, so judge unread ones by
 their preview or ask first. The founder approves the verdicts, then `npm run leads:add -- --org=lws-pune --channel=whatsapp

@@ -12,13 +12,15 @@ export interface LeadView {
 
 /**
  * Every lead the signed-in user may see, newest first (RLS: owners only). Shared by the page and the download, which
- * passes a window: added after `since` (null: from the start) and up to `until` (migration 0020).
+ * passes a window: added after `since` (null: from the start) and up to `until` (migration 0020). Leads already in
+ * EIS (eis_at, migration 0033) are left out of both.
  */
 export async function loadLeads(supabase: Db, window?: { since: string | null; until: string }): Promise<LeadView[]> {
   // Page by page: Supabase returns at most 1,000 rows per request. id breaks ties so no lead is skipped or repeated.
   const rows = await allRows((from, to) => {
     let query = supabase.from("leads")
-      .select("id, name, contact, course, class_level, lead_at, created_at, channel, from_ad, page, conversation_id, connected_accounts(display_name)");
+      .select("id, name, contact, course, class_level, lead_at, created_at, channel, from_ad, page, conversation_id, connected_accounts(display_name)")
+      .is("eis_at", null);
     if (window) {
       query = query.lte("created_at", window.until);
       if (window.since) query = query.gt("created_at", window.since);
@@ -32,6 +34,13 @@ export async function loadLeads(supabase: Db, window?: { since: string | null; u
       conversationId: l.conversation_id, source: sourceLabel({ channel: l.channel, account, fromAd: l.from_ad, page: l.page }),
     };
   });
+}
+
+/** How many leads left the list because they're already in EIS (migration 0033). */
+export async function eisCount(supabase: Db): Promise<number> {
+  const { count, error } = await supabase.from("leads").select("id", { count: "exact", head: true }).not("eis_at", "is", null);
+  if (error) throw new Error(`counting EIS leads: ${error.message}`);
+  return count ?? 0;
 }
 
 /** The signed-in user's download point: when their last download was read up to, or null before the first. */

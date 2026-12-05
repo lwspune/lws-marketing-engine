@@ -5,7 +5,7 @@ import { Nav, PageHeader } from "@/components/Nav";
 import { LeadCard } from "@/components/LeadCard";
 import { formatPhone, whatsappLink } from "@/lib/domain/leads";
 import { sheetWarning } from "@/lib/domain/leadSheets";
-import { lastDownload, loadLeads } from "./data";
+import { eisCount, lastDownload, loadLeads } from "./data";
 
 export const dynamic = "force-dynamic";
 
@@ -17,8 +17,8 @@ export default async function LeadsPage() {
   const access = await memberAccess(supabase);
   if (!access.inbox) redirect("/");
   // RLS: owners read the lead sheets' and PYQ Vault feeds' status (0026, 0028).
-  const [leads, since, { data: sheets }, { data: feeds }] = await Promise.all([
-    loadLeads(supabase), lastDownload(supabase), supabase.from("lead_sheets").select("tab, last_error, last_synced_at").order("created_at"),
+  const [leads, since, inEis, { data: sheets }, { data: feeds }] = await Promise.all([
+    loadLeads(supabase), lastDownload(supabase), eisCount(supabase), supabase.from("lead_sheets").select("tab, last_error, last_synced_at").order("created_at"),
     supabase.from("lead_feeds").select("page, last_error, last_synced_at").order("created_at"),
   ]);
   const fresh = since ? leads.filter((l) => Date.parse(l.created_at) > Date.parse(since)).length : leads.length;
@@ -56,7 +56,10 @@ export default async function LeadsPage() {
         )}
 
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-muted">{leads.length === 1 ? "1 lead" : `${leads.length} leads`}</p>
+          <p className="text-sm text-muted">
+            {leads.length === 1 ? "1 lead" : `${leads.length} leads`}
+            {inEis > 0 && ` · ${inEis} more already in EIS, so not listed`}
+          </p>
           {leads.length > 0 && (
             // Each choice is a POST: a download moves your download point (migration 0020).
             <details className="relative">
