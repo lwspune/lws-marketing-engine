@@ -28,6 +28,7 @@
     "leads:screen": "tsx scripts/leads-screen.ts",
     "leads:website": "tsx scripts/leads-website.ts",
     "leads:add": "tsx scripts/leads-add.ts",
+    "leads:eis": "tsx scripts/leads-eis.ts",
     "leads:sheet:add": "tsx scripts/leads-sheet-add.ts",
     "leads:sheets": "tsx scripts/leads-sheets.ts",
     "leads:pyqvault": "tsx scripts/leads-pyqvault.ts",

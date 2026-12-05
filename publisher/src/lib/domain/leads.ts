@@ -13,6 +13,12 @@ const OWN_NUMBERS = new Set(["+917620699213", "+917020003600", "+919156310546"])
 const MOBILE = /(?<![\d+])(?:\+?91[\s-]?|0)?([6-9](?:[\s-]?\d){9})(?!\d)/g;
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/;
 
+/** Every Indian mobile in a text, as +91…, LWS's own numbers included. */
+export const mobilesIn = (text: string): string[] => [...text.matchAll(MOBILE)].map((m) => `+91${m[1].replace(/\D/g, "")}`);
+
+/** Whether a +91… number is one of LWS's own. */
+export const isOwnNumber = (phone: string): boolean => OWN_NUMBERS.has(phone);
+
 /** The phone number (as +91…) or email someone wrote, or null. A phone number wins over an email. */
 export function findContact(text: string): string | null {
   for (const m of text.matchAll(MOBILE)) {
