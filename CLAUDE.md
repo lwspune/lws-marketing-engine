@@ -468,19 +468,18 @@ unique tie-breaker in the order.
 outside brands use it too). The old https://lws-marketing-engine.vercel.app still works as an alias; the Vercel
 project keeps its name `lws-marketing-engine`. pg_cron reaches the app through the Vault secret `publisher_cron_url`
 (now the gopostapp address); change it there if the address ever changes again.
-**GoPost local (founder, 2026-11-16; Vercel answers 402 since 2026-11-03, "down for 2 more weeks"):** GoPost runs on the
-laptop at **http://localhost:3005** from its own worktree `.claude/worktrees/local-gopost` (branch `feat/local-gopost`;
-`publisher/node_modules` is a junction to the main checkout's: `rmdir` it before removing the worktree). The Windows task
-**"GoPost local"** (at sign-in) runs `npm run local` (`scripts/local-gopost.ts`): `next start` + pg_cron's jobs at pg_cron's
-times (`src/lib/domain/localSchedule.ts`): publish + snapshots every minute, leads hourly, Insights 03:00 IST, plus an hourly
-chat pull (`messages-backfill`, @lws.pune, @pyqvault_, Page "LWS Pune"; 150 chats on start, 40 after) because Meta's webhook
-can't reach a laptop. Log: `%TEMP%\gopost-local\run.log`. Laptop asleep = nothing runs; it catches up on waking. Not covered:
-WhatsApp messages to +91 76206 99213 (an API number, so not on WhatsApp Web: the founder shares screenshots of its chats
-in the Claude Code chat; judge them and add leads with `npm run leads:add -- --channel=whatsapp --via="+91 76206 99213"`), ad-chat auto-replies, the Admissions AI feed (it
-catches up by cursor once Vercel is back). New code reaches it only by `git -C .claude/worktrees/local-gopost merge main` +
-`npm run local -- --build` (stop the task first). Run it from `C:\` (upper case): from `c:\` vitest/Next load two copies of
-their packages ("No test suite found"). **When Vercel is back:** `Unregister-ScheduledTask "GoPost local"`, stop its node
-processes (`taskkill /T`), check Meta's webhook subscription is still on, cut pg_cron's every-minute calls, remove the worktree.
+**GoPost local (RETIRED 2026-12-05; kept as the fallback if Vercel goes down again):** Vercel answered 402 from 2026-11-03
+to about 2026-11-26, and GoPost ran on the laptop meanwhile (from 2026-11-16). `npm run local` (`scripts/local-gopost.ts`)
+runs `next start` on **http://localhost:3005** plus pg_cron's jobs at pg_cron's times (`src/lib/domain/localSchedule.ts`):
+publish + snapshots every minute, leads hourly, Insights 03:00 IST, and an hourly chat pull (`messages-backfill`; Meta's
+webhook can't reach a laptop). Log: `%TEMP%\gopost-local\run.log`. To bring it back: a worktree on `main`, its
+`publisher/node_modules` a junction to the main checkout's, a Windows task at sign-in running `npm run local -- --build`
+from `C:\` (upper case: from `c:\` vitest/Next load two copies of their packages). It can't receive WhatsApp to +91 76206
+99213 (webhook only: messages sent while Vercel is down are lost; 3–25 Nov 2026 were), ad-chat auto-replies or serve the
+Admissions AI feed. **Retiring it** (done 2026-12-05): `Unregister-ScheduledTask "GoPost local"`, `taskkill /T /F` its node
+processes (they outlive the task), check Meta's webhooks (`GET /{app-id}/subscriptions`: instagram, page,
+whatsapp_business_account → gopostapp.vercel.app), `rmdir` the junction, then `git worktree remove`. pg_cron needs no change:
+`private.trigger_publisher` calls Vercel only when a post or snapshot is due.
 **Deploys (2026-10-16):** Vercel (Hobby, owner `thefableisland`) now BLOCKS git-push deploys
 because the commit author (GitHub `lwspune`) isn't on the Vercel account. Until the founder links
 GitHub `lwspune` in Vercel → Account Settings → Login Connections, deploy with the owner's token:
