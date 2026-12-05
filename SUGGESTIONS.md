@@ -43,7 +43,11 @@ when convenient (Account → Access Tokens; Project Settings → Database → re
 
 ## Deferred improvements
 
-### When Vercel is back: retire GoPost local (logged 2026-11-16; founder expects ~2 weeks)
+### ~~When Vercel is back: retire GoPost local (logged 2026-11-16; founder expects ~2 weeks)~~ DONE 2026-12-05
+Founder: "shut down local". Vercel was answering again by 26 Nov. Task removed, node processes stopped, worktree removed
+(245 MB). Meta's three webhooks were still on. No pg_cron change was needed: `private.trigger_publisher` already calls only
+when a post or snapshot is due. WhatsApp to 76206 99213 from 3–25 Nov never arrived (founder screenshots covered to 22 Nov).
+Sound Mind sm-007 / sm-008 stay parked until the founder says otherwise.
 GoPost runs on the laptop meanwhile (CLAUDE.md → "GoPost local"). When https://gopostapp.vercel.app answers again:
 remove the Windows task "GoPost local" and its node processes; check the Meta app's webhook subscription survived two
 weeks of failed deliveries (Meta may switch it off); stop pg_cron calling every minute (the likely cause of the Hobby
