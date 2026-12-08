@@ -29,6 +29,8 @@
     "leads:website": "tsx scripts/leads-website.ts",
     "leads:add": "tsx scripts/leads-add.ts",
     "leads:eis": "tsx scripts/leads-eis.ts",
+    "eis:import": "tsx scripts/eis-import.ts",
+    "eis:quality": "tsx scripts/eis-quality.ts",
     "leads:pause": "tsx scripts/leads-pause.ts",
     "leads:sheet:add": "tsx scripts/leads-sheet-add.ts",
     "leads:sheets": "tsx scripts/leads-sheets.ts",

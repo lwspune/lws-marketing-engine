@@ -43,6 +43,12 @@ when convenient (Account → Access Tokens; Project Settings → Database → re
 
 ## Deferred improvements
 
+### Lead quality in Insights (logged 2026-12-08)
+Each EIS enquiry's verdict (genuine / not interested / spam / unreachable) is now stored on `eis_enquiries` (0035) at every
+"update leads". Once a few weeks of runs exist, an owners-only Insights box could show % genuine per source over the last
+90 days, so the founder sees it without asking. Needs the source grouping (now in analytics/eis-quality/eis_quality.py,
+`fam`) moved into a tested domain function first.
+
 ### ~~When Vercel is back: retire GoPost local (logged 2026-11-16; founder expects ~2 weeks)~~ DONE 2026-12-05
 Founder: "shut down local". Vercel was answering again by 26 Nov. Task removed, node processes stopped, worktree removed
 (245 MB). Meta's three webhooks were still on. No pg_cron change was needed: `private.trigger_publisher` already calls only
