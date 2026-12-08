@@ -34,6 +34,15 @@ describe("enquiryRows", () => {
     });
   });
 
+  it("writes the comment the way the Follow-up List does: no literal \\n, no \"(Conversion Date : …)\" EIS adds", () => {
+    const r = enquiryRows([
+      enquiry({ "Last Follow Up": "Parents visited. Will confirm in 2-3 days. \\n\\n                         (Conversion Date : 08/12/2026)" }),
+      enquiry({ "Enq No.": "2", "Last Follow Up": "Will visit (Saturday) \\n\\n                         (" }),
+      enquiry({ "Enq No.": "3", "Last Follow Up": "\\n\\n (Conversion Date : 01/12/2026)" }),
+    ]).rows;
+    expect(r.map((x) => x.last_followup)).toEqual(["Parents visited. Will confirm in 2-3 days.", "Will visit (Saturday)", null]);
+  });
+
   it("finds the headers however they are spaced or cased", () => {
     const row = { "ENQ NO": "7", "enq date": "01/01/2026", "Mobile No.": "+91 98234 30051", "Guardian No": "9405432100" };
     expect(enquiryRows([row]).rows[0]).toMatchObject({ enq_no: "7", enq_date: "2026-01-01", mobile: "+919823430051", guardian: "+919405432100" });

@@ -38,6 +38,9 @@ const text = (v: unknown) => String(v ?? "").replace(/^(\d+)\.0$/, "$1").replace
 const capped = (v: unknown, max: number) => text(v).slice(0, max) || null;
 const count = (v: unknown) => { const n = Number.parseInt(text(v), 10); return Number.isFinite(n) && n >= 0 ? n : null; };
 const mobile = (v: unknown) => mobilesIn(text(v)).find((m) => !isOwnNumber(m)) ?? null;
+/** A staff comment as the Follow-up List writes it. The Enquiry List adds literal "\n" and "(Conversion Date : …)". */
+const comment = (v: unknown) => capped(
+  String(v ?? "").replace(/\\[nr]/g, " ").replace(/\(\s*(?:Conversion Date\b[^)]*)?\)?\s*$/i, ""), 2000);
 
 /** A reader for one sheet: finds a column by any of its names, however EIS spaces or cases it. */
 function columns(rows: Cells[]) {
@@ -67,7 +70,7 @@ export function enquiryRows(rows: Cells[]): { rows: EisEnquiry[]; skipped: numbe
       course: capped(col(r, "Course"), 200),
       status: capped(col(r, "Enquiry Status"), 50),
       followups: count(col(r, "Total Followup")),
-      last_followup: capped(col(r, "Last Follow Up"), 2000),
+      last_followup: comment(col(r, "Last Follow Up")),
       remark: capped(col(r, "Remark"), 2000),
       eis_source: capped(col(r, "Enquiry Source"), 100),
     });
@@ -84,10 +87,10 @@ export function followupRows(rows: Cells[]): { rows: EisFollowup[]; skipped: num
   for (const r of rows) {
     const m = mobile(col(r, "Mobile No."));
     const date = eisDate(text(col(r, "Date Of Followup")));
-    const comment = capped(col(r, "Followup"), 2000);
-    if (!m || !date || !comment) { skipped++; continue; }
+    const said = comment(col(r, "Followup"));
+    if (!m || !date || !said) { skipped++; continue; }
     const seen = out.get(m);
-    if (!seen || date > seen.date) out.set(m, { mobile: m, date, text: comment, total: count(col(r, "Total Followups")) });
+    if (!seen || date > seen.date) out.set(m, { mobile: m, date, text: said, total: count(col(r, "Total Followups")) });
   }
   return { rows: [...out.values()], skipped };
 }
