@@ -462,6 +462,20 @@ for the popup form and Facebook). So the hourly job skips a feed or sheet whose 
 state). Its cursor stays, so a resume carries on from where it stopped (the paused weeks' sign-ups then arrive). The Leads
 page names what is paused and leaves it out of the "hasn't synced" warning. App sign-ups (read by hand) are simply skipped.
 Paused since 2026-12-08: all three PYQ Vault feeds and the Age Calculator tab; the popup form still runs.
+**EIS enquiries (0035–0037, founder 2026-12-08):** GoPost keeps a copy of EIS's Enquiry List in `eis_enquiries` (enquiry
+number, date, student + guardian number, course, status, follow-up count, latest comment, remark, EIS source; no names;
+owners read, only the service role writes). Filled once (8,789 enquiries, two Excel exports); each "update leads" then
+exports EIS's last 90 days of enquiries and the Follow-up List since the last run (Excel, read with
+`analytics/eis-quality/eis_quality.py convert`, local) → `npm run eis:import -- --org=lws-pune --enquiries=… --followups=…
+[--dry-run]` (`src/lib/domain/eisEnquiries.ts`; a follow-up goes on the latest enquiry with that number, so old enquiries
+with new comments stay current). The Enquiry List writes comments with literal "\n" and "(Conversion Date : …)"; they are
+stored as the Follow-up List writes them. `npm run leads:eis -- --org=lws-pune --from-table --save=<file>` marks leads from
+the table's numbers and saves them for Admissions AI. Lead quality counts only enquiries from the last 90 days: `npm run
+eis:quality -- --out=<file>` (each lead's latest enquiry, `eis_quality_rows`) → classified locally → `--in=<verdicts>`
+stores each verdict on its enquiry (`set_eis_verdicts`); a changed status, comment or remark clears it.
+**Supabase refuses an UPDATE or DELETE without WHERE (pg_safeupdate, found 2026-12-08)**, even inside a function called
+through the API, while tests (direct connection) don't see it: 0035's follow-up import passed its tests and failed on its
+first real run (fixed in 0037). `tests/content/migrations.test.ts` checks every migration for it.
 **Leads from chats GoPost can't see (0018, founder 2026-10-21):** e.g. +91 91563 10546 (the SPI ad number, not connected):
 read in WhatsApp Web through Claude in Chrome, read-only; opening an unread chat marks it read, so judge unread ones by
 their preview or ask first. The founder approves the verdicts, then `npm run leads:add -- --org=lws-pune --channel=whatsapp
