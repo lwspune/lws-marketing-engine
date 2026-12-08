@@ -6,6 +6,7 @@ import { Nav, PageHeader } from "@/components/Nav";
 import { LeadCard } from "@/components/LeadCard";
 import { formatPhone, whatsappLink } from "@/lib/domain/leads";
 import { sheetWarning } from "@/lib/domain/leadSheets";
+import { pausedNotice } from "@/lib/domain/leadPause";
 import { LEADS_PER_PAGE, leadListQuery, leadPages, leadsHref } from "@/lib/domain/leadList";
 import { countLeads, eisCount, lastDownload, loadLeadPage } from "./data";
 
@@ -26,8 +27,8 @@ export default async function LeadsPage({ searchParams }: { searchParams: { page
   const [{ leads, total }, since, inEis, { data: sheets }, { data: feeds }] = await Promise.all([
     loadLeadPage(supabase, { from, to, search }), lastDownload(supabase), eisCount(supabase),
     // RLS: owners read the lead sheets' and PYQ Vault feeds' status (0026, 0028).
-    supabase.from("lead_sheets").select("tab, last_error, last_synced_at").order("created_at"),
-    supabase.from("lead_feeds").select("page, last_error, last_synced_at").order("created_at"),
+    supabase.from("lead_sheets").select("tab, page, last_error, last_synced_at, paused_at").order("created_at"),
+    supabase.from("lead_feeds").select("page, last_error, last_synced_at, paused_at").order("created_at"),
   ]);
   const { pages, older, newer } = leadPages(total, page);
   if (leads.length === 0 && page > pages) redirect(leadsHref({ page: pages, search }));
@@ -36,8 +37,11 @@ export default async function LeadsPage({ searchParams }: { searchParams: { page
     since ? countLeads(supabase, { since }) : null,
   ]);
   const sortingWhatsApp = !!process.env.ANTHROPIC_API_KEY;
-  const sheetProblem = sheetWarning(sheets ?? [], new Date());
-  const feedProblem = sheetWarning((feeds ?? []).map((f) => ({ ...f, tab: f.page })), new Date());
+  // A paused source isn't read, so it never syncs: leave it out of the warnings (0034).
+  const sheetProblem = sheetWarning((sheets ?? []).filter((s) => !s.paused_at), new Date());
+  const feedProblem = sheetWarning((feeds ?? []).filter((f) => !f.paused_at).map((f) => ({ ...f, tab: f.page })), new Date());
+  const paused = pausedNotice([...(sheets ?? []).map((s) => ({ label: s.page, paused_at: s.paused_at })),
+    ...(feeds ?? []).map((f) => ({ label: f.page, paused_at: f.paused_at }))]);
 
   return (
     <>
@@ -59,6 +63,12 @@ export default async function LeadsPage({ searchParams }: { searchParams: { page
         {feedProblem && (
           <p role="alert" className="card mb-4 p-4 text-sm text-warn">
             {feedProblem} New PYQ Vault leads won&rsquo;t arrive until it&rsquo;s fixed (publisher/SETUP.md step 13).
+          </p>
+        )}
+
+        {paused && (
+          <p role="status" className="card mb-4 p-4 text-sm text-muted">
+            Paused: {paused}. No new leads come in from {paused.includes(",") ? "these" : "this"} until resumed (<code>npm run leads:pause -- --resume</code>).
           </p>
         )}
 
