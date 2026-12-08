@@ -9,10 +9,14 @@ import { asAnon, asService, asUser, errorOf, fixture, TEST_DB_URL, withTx, type 
 // quality looks at the last 90 days and stores each enquiry's verdict on its row.
 
 const MIGRATION = path.resolve(__dirname, "../../supabase/migrations/0035_eis_enquiries.sql");
+const FOLLOWUPS = path.resolve(__dirname, "../../supabase/migrations/0037_eis_followups_where.sql");
 
 const withEnq = (fn: (q: Q) => Promise<void>) => withTx(async (q) => {
   const [{ missing }] = await q<{ missing: boolean }>("select to_regclass('public.eis_enquiries') is null as missing");
   if (missing) await q(readFileSync(MIGRATION, "utf8"));
+  const [{ old }] = await q<{ old: boolean }>(
+    "select prosrc not like '%where f.eid is null;%' as old from pg_proc where oid = 'public.import_eis_followups(uuid, jsonb, boolean)'::regprocedure");
+  if (old) await q(readFileSync(FOLLOWUPS, "utf8"));
   await fn(q);
 });
 
@@ -74,6 +78,18 @@ describe.skipIf(!TEST_DB_URL)("database: EIS enquiries", () => {
     expect(await importFup(q, f.org, [{ mobile: "+919000000001", date: "2026-12-08", text: "Will visit Saturday", total: 4 }], true))
       .toEqual({ updated: 0, unchanged: 1, unmatched: 0 });
     expect(await row(q, f.org, "201")).toMatchObject({ last_followup: "Will visit Saturday" });
+  }));
+
+  it("between two enquiries of one number on the same day, picks the one whose follow-up count the follow-up carries", () => withEnq(async (q) => {
+    const f = await fixture(q);
+    await asService(q);
+    await importEnq(q, f.org, [
+      enq({ enq_no: "501", enq_date: "2026-12-08", followups: 4, last_followup: "repeat no" }),
+      enq({ enq_no: "502", enq_date: "2026-12-08", followups: 1, last_followup: "Interested for SPI" }),
+    ]);
+    await importFup(q, f.org, [{ mobile: "+919000000001", date: "2026-12-08", text: "Fake", total: 4 }]);
+    expect(await row(q, f.org, "501")).toMatchObject({ last_followup: "Fake" });
+    expect(await row(q, f.org, "502")).toMatchObject({ last_followup: "Interested for SPI" });
   }));
 
   it("lists each lead's latest EIS enquiry from a date on, with the lead's source", () => withEnq(async (q) => {
