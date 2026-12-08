@@ -2,11 +2,14 @@
 //
 //   npm run leads:eis -- --org=lws-pune --file=eis.json --dry-run   # list the matching leads, change nothing
 //   npm run leads:eis -- --org=lws-pune --file=eis.json             # mark them (eis_at): off the list and the download
+//   npm run leads:eis -- --org=lws-pune --from-table --save=n.json  # numbers from GoPost's copy of EIS (0035), also
+//                                                                   # saved for Admissions AI's own `leads:eis`
 //
 // eis.json: the Contact cells of EIS's Enquiry List (https://eisdigital.com/cloud/ezeon/enquirySearch), read in a
 // Claude Code chat through Claude in Chrome, read-only: ["9607267177", "+91 98234 30051", …]. EIS is never changed.
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { eisContacts } from "../src/lib/domain/eis";
+import { allRows } from "../src/lib/supabase/pages";
 import { admin, flags, need, run } from "./lib";
 
 const CHUNK = 200; // numbers per request: a select sends them in the URL
@@ -14,13 +17,23 @@ const CHUNK = 200; // numbers per request: a select sends them in the URL
 run(async () => {
   const f = flags();
   const orgSlug = need(f, "org");
-  const cells = JSON.parse(readFileSync(need(f, "file"), "utf8")) as unknown;
-  if (!Array.isArray(cells) || !cells.every((c) => typeof c === "string")) throw new Error("The file must hold a list of EIS contact cells (strings).");
-  const { contacts, unusable } = eisContacts(cells);
-
   const db = admin();
   const { data: org } = await db.from("organizations").select("id").eq("slug", orgSlug).single();
   if (!org) throw new Error(`No organisation "${orgSlug}".`);
+
+  let cells: unknown;
+  if (f["from-table"] !== undefined) {
+    const rows = await allRows<{ mobile: string | null; guardian: string | null }>((from, to) =>
+      db.from("eis_enquiries").select("mobile, guardian").eq("org_id", org.id).order("id").range(from, to));
+    cells = rows.flatMap((r) => [r.mobile, r.guardian]).filter((c): c is string => !!c);
+    console.log(`${rows.length} enquiries in GoPost's copy of EIS.`);
+  } else cells = JSON.parse(readFileSync(need(f, "file"), "utf8")) as unknown;
+  if (!Array.isArray(cells) || !cells.every((c) => typeof c === "string")) throw new Error("The file must hold a list of EIS contact cells (strings).");
+  const { contacts, unusable } = eisContacts(cells);
+  if (f.save) {
+    writeFileSync(f.save, JSON.stringify(contacts));
+    console.log(`${contacts.length} numbers saved to ${f.save} (for Admissions AI: npm run leads:eis -- --file=…).`);
+  }
 
   const matches: { name: string | null; contact: string; lead_at: string; channel: string; page: string | null }[] = [];
   for (let i = 0; i < contacts.length; i += CHUNK) {
