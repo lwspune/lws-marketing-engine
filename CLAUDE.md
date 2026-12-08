@@ -454,6 +454,14 @@ Excel download (the page says how many); the row stays, so no import adds that n
 Admissions AI keeps whatever it already received, so the same file then goes to Admissions AI's own `npm run leads:eis`
 (its migration 0033, founder 2026-12-08): every lead there with one of those numbers moves to the In EIS stage, Not
 interested included. First check: 12 of EIS's newest 25 enquiries were GoPost leads.
+**Paused lead sources (0034, founder 2026-12-08):** EIS's comments on the 724 GoPost leads staff had entered there
+(`analytics/lead-quality-2026-12-08.md`, local only; EIS's Excel export, since its CSV breaks on commas in comments) showed
+the NDA age calculator, PYQ Vault's feeds and LWS Pune App sign-ups bring the fewest genuine leads (12–23%, against 62–63%
+for the popup form and Facebook). So the hourly job skips a feed or sheet whose `paused_at` is set: `npm run leads:pause --
+--org=lws-pune --sources=pyqvault,age_calculator [--resume]` (`pause_lead_sources`, service role; no flags = show the
+state). Its cursor stays, so a resume carries on from where it stopped (the paused weeks' sign-ups then arrive). The Leads
+page names what is paused and leaves it out of the "hasn't synced" warning. App sign-ups (read by hand) are simply skipped.
+Paused since 2026-12-08: all three PYQ Vault feeds and the Age Calculator tab; the popup form still runs.
 **Leads from chats GoPost can't see (0018, founder 2026-10-21):** e.g. +91 91563 10546 (the SPI ad number, not connected):
 read in WhatsApp Web through Claude in Chrome, read-only; opening an unread chat marks it read, so judge unread ones by
 their preview or ask first. The founder approves the verdicts, then `npm run leads:add -- --org=lws-pune --channel=whatsapp
