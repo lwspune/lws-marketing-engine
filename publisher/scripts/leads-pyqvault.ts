@@ -23,7 +23,15 @@ run(async () => {
 
   if (f["dry-run"] !== undefined) {
     const feeds = await store.feeds();
+    // store.feeds() leaves paused feeds out (0034): say so rather than preview them as unregistered.
+    const { data: paused, error: pe } = await db.from("lead_feeds").select("source").eq("org_id", org.id).not("paused_at", "is", null);
+    if (pe) throw new Error(`reading lead_feeds: ${pe.message}`);
+    const pausedSources = new Set((paused ?? []).map((p) => p.source as string));
     for (const source of FEED_SOURCES) {
+      if (pausedSources.has(source)) {
+        console.log(`${FEEDS[source].page}: paused (npm run leads:pause), not read.`);
+        continue;
+      }
       const feed = feeds.find((x) => x.source === source) ?? { id: "(not registered yet)", source, page: FEEDS[source].page, cursor: null };
       const stats = { read: 0, noNumber: 0, fake: 0, repeats: 0 };
       const contacts = new Map<string, string>();
