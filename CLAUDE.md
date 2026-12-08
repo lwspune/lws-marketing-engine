@@ -451,7 +451,9 @@ is where LWS's staff enter enquiries. At the end of every "update leads", Claude
 `npm run leads:eis -- --org=lws-pune --file=<["9607267177",…]> [--dry-run]` marks every GoPost lead with one of those numbers
 (`leads.eis_at`, `mark_leads_in_eis`, service role only; `src/lib/domain/eis.ts`). Marked leads leave the Leads page and the
 Excel download (the page says how many); the row stays, so no import adds that number again. Clearing `eis_at` undoes it.
-Admissions AI keeps whatever it already received. First check: 12 of EIS's newest 25 enquiries were GoPost leads.
+Admissions AI keeps whatever it already received, so the same file then goes to Admissions AI's own `npm run leads:eis`
+(its migration 0033, founder 2026-12-08): every lead there with one of those numbers moves to the In EIS stage, Not
+interested included. First check: 12 of EIS's newest 25 enquiries were GoPost leads.
 **Leads from chats GoPost can't see (0018, founder 2026-10-21):** e.g. +91 91563 10546 (the SPI ad number, not connected):
 read in WhatsApp Web through Claude in Chrome, read-only; opening an unread chat marks it read, so judge unread ones by
 their preview or ask first. The founder approves the verdicts, then `npm run leads:add -- --org=lws-pune --channel=whatsapp
