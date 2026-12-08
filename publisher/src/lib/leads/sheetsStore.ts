@@ -11,7 +11,7 @@ export function sheetsStore(db: SupabaseClient, keyJson: string, opts: { orgId?:
   let token: Promise<string> | undefined;
   return {
     sheets: async () => {
-      let q = db.from("lead_sheets").select("id, spreadsheet_id, tab, kind, next_row").order("created_at");
+      let q = db.from("lead_sheets").select("id, spreadsheet_id, tab, kind, next_row").is("paused_at", null).order("created_at");
       if (opts.orgId) q = q.eq("org_id", opts.orgId);
       const { data, error } = await q;
       if (error) throw new Error(`reading lead_sheets: ${error.message}`);

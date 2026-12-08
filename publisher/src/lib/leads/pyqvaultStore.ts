@@ -9,7 +9,7 @@ import type { FeedSyncDeps, LeadFeed } from "./pyqvault";
 export function pyqvaultStore(db: SupabaseClient, vault: PyqvaultConfig, opts: { orgId?: string } = {}): FeedSyncDeps {
   return {
     feeds: async () => {
-      let q = db.from("lead_feeds").select("id, source, page, cursor").order("created_at");
+      let q = db.from("lead_feeds").select("id, source, page, cursor").is("paused_at", null).order("created_at");
       if (opts.orgId) q = q.eq("org_id", opts.orgId);
       const { data, error } = await q;
       if (error) throw new Error(`reading lead_feeds: ${error.message}`);
