@@ -431,7 +431,7 @@ telecallers call leads) reads every `lws-pune` lead with an Indian mobile, whate
 /api/feeds/admissions` every hour, behind `ADMISSIONS_LEADS_SECRET` (`GOPOST_LEADS_SECRET` there); it holds no key to this
 database. `admissions_leads_after` (service role) decides who counts; the cursor is `(created_at, id)`, not `lead_at`, so a
 lead added late with an old date isn't passed by, and a lead added in the last two minutes is held back so one still being
-saved can't land behind the cursor. `src/lib/domain/admissionsFeed.ts`. Only new leads travel: an edit here afterwards
+saved can't land behind the cursor. `src/lib/domain/admissionsFeed.ts`. **Account (0038, founder 2026-12-11):** each lead also carries `account`, the connected account it came in on (a WhatsApp number, `@lws.pune`, the `LWS Pune` Page; null without a chat), so Admissions AI can file it as "WhatsApp (7620699213)". Only new leads travel: an edit here afterwards
 doesn't reach Admissions AI. The middleware lets `api/feeds/` through, so each feed guards itself. SETUP.md step 14.
 **Next 14 caches a GET route's fetches, POST bodies included (2026-10-31):** supabase-js sends a database function as a
 POST, so the feed answered each (cursor, limit) it had once answered empty with that empty page, for days, while leads

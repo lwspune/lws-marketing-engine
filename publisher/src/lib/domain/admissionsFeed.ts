@@ -62,6 +62,8 @@ export function secretMatches(header: string | null, expected: string | undefine
 export type FeedRow = {
   id: string; created_at: string; lead_at: string; name: string | null; contact: string; course: string | null;
   class_level: string | null; channel: string; page: string | null; from_ad: boolean; reason: string | null;
+  /** The connected account's display name (migration 0038): a WhatsApp number, an Instagram handle, a Facebook Page. */
+  account: string | null;
 };
 
 export type FeedLead = {
@@ -69,6 +71,8 @@ export type FeedLead = {
   /** +91XXXXXXXXXX, as GoPost stores it. */
   mobile: string;
   course: string | null; classLevel: string | null; channel: string; page: string | null; fromAd: boolean; reason: string | null;
+  /** The account it came in on ("+91 76206 99213"), null for a lead with no chat. */
+  account: string | null;
 };
 
 const blankToNull = (s: string | null) => (s?.trim() ? s.trim() : null);
@@ -77,6 +81,6 @@ export function toFeedLead(r: FeedRow): FeedLead {
   return {
     cursor: `${r.created_at}${SEP}${r.id}`, leadAt: r.lead_at, name: blankToNull(r.name), mobile: r.contact,
     course: blankToNull(r.course), classLevel: blankToNull(r.class_level), channel: r.channel, page: blankToNull(r.page),
-    fromAd: r.from_ad, reason: blankToNull(r.reason),
+    fromAd: r.from_ad, reason: blankToNull(r.reason), account: blankToNull(r.account ?? null),
   };
 }

@@ -8,10 +8,14 @@ import { asAnon, asOwner, asService, asUser, errorOf, fixture, TEST_DB_URL, with
 // route answers with it after checking the shared secret.
 
 const MIGRATION = path.resolve(__dirname, "../../supabase/migrations/0029_admissions_feed.sql");
+const ACCOUNT_MIGRATION = path.resolve(__dirname, "../../supabase/migrations/0038_admissions_feed_account.sql");
 
 const withFeed = (fn: (q: Q) => Promise<void>) => withTx(async (q) => {
   const [{ missing }] = await q<{ missing: boolean }>("select to_regprocedure('public.admissions_leads_after(text, timestamptz, uuid, int)') is null as missing");
   if (missing) await q(readFileSync(MIGRATION, "utf8"));
+  const [{ noAccount }] = await q<{ noAccount: boolean }>(
+    "select not ('account' = any(proargnames)) as \"noAccount\" from pg_proc where oid = 'public.admissions_leads_after(text, timestamptz, uuid, int)'::regprocedure");
+  if (noAccount) await q(readFileSync(ACCOUNT_MIGRATION, "utf8"));
   await fn(q);
 });
 
@@ -19,10 +23,11 @@ const orgSlug = async (q: Q, org: string) => (await q<{ slug: string }>("select 
 // Leads are added as the owner with explicit times: inside one transaction now() never moves, so "added a while ago" has to be written down.
 const addLead = (q: Q, org: string, contact: string, createdAt: string, over: Record<string, unknown> = {}) =>
   q<{ id: string }>(
-    `insert into public.leads (org_id, channel, contact, name, course, class_level, page, from_ad, reason, lead_at, created_at)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) returning id`,
+    `insert into public.leads (org_id, channel, contact, name, course, class_level, page, from_ad, reason, lead_at, created_at, account_id)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) returning id`,
     [org, over.channel ?? "instagram", contact, over.name ?? "Test Student", over.course ?? "NDA", over.class_level ?? "10",
-      over.page ?? null, over.from_ad ?? false, over.reason ?? "Shared a phone number", over.lead_at ?? createdAt, createdAt],
+      over.page ?? null, over.from_ad ?? false, over.reason ?? "Shared a phone number", over.lead_at ?? createdAt, createdAt,
+      over.account_id ?? null],
   ).then((r) => r[0].id);
 // `at` is the time as text, as the route sends it: a JS Date would cut the microseconds and the next page would re-read rows.
 const page = (q: Q, slug: string, after: { at: string; id: string } | null = null, limit = 100) =>
@@ -70,6 +75,19 @@ describe.skipIf(!TEST_DB_URL)("database: admissions feed", () => {
     const settled = await addLead(q, f.org, "+919800000022", new Date(now.getTime() - 180_000).toISOString());
     await asService(q);
     expect((await page(q, await orgSlug(q, f.org))).map((r) => r.id)).toEqual([settled]);
+  }));
+
+  // Which number or account a chat came in on (founder, 2026-12-11; migration 0038): Admissions AI files the lead under it.
+  it("names the connected account a lead came in on, and null for a lead with none", () => withFeed(async (q) => {
+    const f = await fixture(q);
+    const [{ id: wa }] = await q<{ id: string }>(
+      "select public.upsert_connected_account($1, 'whatsapp', '100000000000001', '+91 76206 99213', 'EAAG-test-token-0123456789', null) as id", [f.org]);
+    const chat = await addLead(q, f.org, "+919800000031", "2026-10-01T10:00:00Z", { channel: "whatsapp", account_id: wa });
+    const form = await addLead(q, f.org, "+919800000032", "2026-10-01T11:00:00Z", { channel: "website", page: "lwspune.com popup form" });
+    await asService(q);
+    const rows = await q<{ id: string; account: string | null }>(
+      "select id, account from public.admissions_leads_after($1, null, null, 10)", [await orgSlug(q, f.org)]);
+    expect(rows).toEqual([{ id: chat, account: "+91 76206 99213" }, { id: form, account: null }]);
   }));
 
   it("refuses a page size outside 1 to 500 and an organisation that doesn't exist", () => withFeed(async (q) => {
