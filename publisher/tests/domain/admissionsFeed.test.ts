@@ -46,14 +46,14 @@ describe("admissions feed: a lead", () => {
   const row: FeedRow = {
     id: ID, created_at: AT, lead_at: "2026-10-20T10:00:00+00:00", name: " Test Student ", contact: "+919800000001",
     course: "NDA", class_level: "12 passed", channel: "instagram", page: null, from_ad: true, reason: "Shared a phone number",
-    account: "@lws.pune",
+    account: "@lws.pune", in_eis: false,
   };
 
   it("carries its cursor and what a caller needs, nothing else", () => {
     expect(toFeedLead(row)).toEqual({
       cursor: `${AT}~${ID}`, leadAt: "2026-10-20T10:00:00+00:00", name: "Test Student", mobile: "+919800000001",
       course: "NDA", classLevel: "12 passed", channel: "instagram", page: null, fromAd: true, reason: "Shared a phone number",
-      account: "@lws.pune",
+      account: "@lws.pune", inEis: false,
     });
   });
 
@@ -66,5 +66,11 @@ describe("admissions feed: a lead", () => {
     expect(toFeedLead({ ...row, channel: "whatsapp", account: "+91 76206 99213" })).toMatchObject({ account: "+91 76206 99213" });
     expect(toFeedLead({ ...row, channel: "website", account: null })).toMatchObject({ account: null });
     expect(toFeedLead({ ...row, account: " " })).toMatchObject({ account: null });
+  });
+
+  // Already in EIS (founder, 2026-12-11): Admissions AI files it straight under In EIS instead of New.
+  it("says whether the lead is already in EIS", () => {
+    expect(toFeedLead({ ...row, in_eis: true })).toMatchObject({ inEis: true });
+    expect(toFeedLead({ ...row, in_eis: false })).toMatchObject({ inEis: false });
   });
 });

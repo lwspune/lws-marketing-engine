@@ -64,6 +64,8 @@ export type FeedRow = {
   class_level: string | null; channel: string; page: string | null; from_ad: boolean; reason: string | null;
   /** The connected account's display name (migration 0038): a WhatsApp number, an Instagram handle, a Facebook Page. */
   account: string | null;
+  /** Marked by the last EIS check, or its number in eis_enquiries as student or guardian (migration 0039). */
+  in_eis: boolean;
 };
 
 export type FeedLead = {
@@ -73,6 +75,8 @@ export type FeedLead = {
   course: string | null; classLevel: string | null; channel: string; page: string | null; fromAd: boolean; reason: string | null;
   /** The account it came in on ("+91 76206 99213"), null for a lead with no chat. */
   account: string | null;
+  /** Already in EIS: Admissions AI files it under In EIS rather than New. */
+  inEis: boolean;
 };
 
 const blankToNull = (s: string | null) => (s?.trim() ? s.trim() : null);
@@ -82,5 +86,6 @@ export function toFeedLead(r: FeedRow): FeedLead {
     cursor: `${r.created_at}${SEP}${r.id}`, leadAt: r.lead_at, name: blankToNull(r.name), mobile: r.contact,
     course: blankToNull(r.course), classLevel: blankToNull(r.class_level), channel: r.channel, page: blankToNull(r.page),
     fromAd: r.from_ad, reason: blankToNull(r.reason), account: blankToNull(r.account ?? null),
+    inEis: r.in_eis === true,
   };
 }

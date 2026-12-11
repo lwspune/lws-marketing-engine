@@ -9,6 +9,7 @@ import { asAnon, asOwner, asService, asUser, errorOf, fixture, TEST_DB_URL, with
 
 const MIGRATION = path.resolve(__dirname, "../../supabase/migrations/0029_admissions_feed.sql");
 const ACCOUNT_MIGRATION = path.resolve(__dirname, "../../supabase/migrations/0038_admissions_feed_account.sql");
+const EIS_MIGRATION = path.resolve(__dirname, "../../supabase/migrations/0039_admissions_feed_in_eis.sql");
 
 const withFeed = (fn: (q: Q) => Promise<void>) => withTx(async (q) => {
   const [{ missing }] = await q<{ missing: boolean }>("select to_regprocedure('public.admissions_leads_after(text, timestamptz, uuid, int)') is null as missing");
@@ -16,6 +17,9 @@ const withFeed = (fn: (q: Q) => Promise<void>) => withTx(async (q) => {
   const [{ noAccount }] = await q<{ noAccount: boolean }>(
     "select not ('account' = any(proargnames)) as \"noAccount\" from pg_proc where oid = 'public.admissions_leads_after(text, timestamptz, uuid, int)'::regprocedure");
   if (noAccount) await q(readFileSync(ACCOUNT_MIGRATION, "utf8"));
+  const [{ noEis }] = await q<{ noEis: boolean }>(
+    "select not ('in_eis' = any(proargnames)) as \"noEis\" from pg_proc where oid = 'public.admissions_leads_after(text, timestamptz, uuid, int)'::regprocedure");
+  if (noEis) await q(readFileSync(EIS_MIGRATION, "utf8"));
   await fn(q);
 });
 
@@ -88,6 +92,27 @@ describe.skipIf(!TEST_DB_URL)("database: admissions feed", () => {
     const rows = await q<{ id: string; account: string | null }>(
       "select id, account from public.admissions_leads_after($1, null, null, 10)", [await orgSlug(q, f.org)]);
     expect(rows).toEqual([{ id: chat, account: "+91 76206 99213" }, { id: form, account: null }]);
+  }));
+
+  // Already in EIS (founder, 2026-12-11; migration 0039): marked by the last EIS check, or its number is in GoPost's
+  // copy of EIS as the student's or the guardian's, which catches a lead added after that check.
+  it("says whether a lead is already in EIS: marked, or its number in the EIS copy as student or guardian", () => withFeed(async (q) => {
+    const f = await fixture(q), other = await fixture(q);
+    const marked = await addLead(q, f.org, "+919800000041", "2026-10-01T10:00:00Z");
+    const student = await addLead(q, f.org, "+919800000042", "2026-10-01T11:00:00Z");
+    const guardian = await addLead(q, f.org, "+919800000043", "2026-10-01T12:00:00Z");
+    const fresh = await addLead(q, f.org, "+919800000044", "2026-10-01T13:00:00Z");
+    await q("update public.leads set eis_at = now() where id = $1", [marked]);
+    await q("insert into public.eis_enquiries (org_id, enq_no, mobile) values ($1, 'T1', '+919800000042')", [f.org]);
+    await q("insert into public.eis_enquiries (org_id, enq_no, mobile, guardian) values ($1, 'T2', '+919800000099', '+919800000043')", [f.org]);
+    // Another organisation's EIS says nothing about this one's leads.
+    await q("insert into public.eis_enquiries (org_id, enq_no, mobile) values ($1, 'T3', '+919800000044')", [other.org]);
+    await asService(q);
+    const rows = await q<{ id: string; in_eis: boolean }>(
+      "select id, in_eis from public.admissions_leads_after($1, null, null, 10)", [await orgSlug(q, f.org)]);
+    expect(rows).toEqual([
+      { id: marked, in_eis: true }, { id: student, in_eis: true }, { id: guardian, in_eis: true }, { id: fresh, in_eis: false },
+    ]);
   }));
 
   it("refuses a page size outside 1 to 500 and an organisation that doesn't exist", () => withFeed(async (q) => {
