@@ -46,16 +46,25 @@ describe("admissions feed: a lead", () => {
   const row: FeedRow = {
     id: ID, created_at: AT, lead_at: "2026-10-20T10:00:00+00:00", name: " Test Student ", contact: "+919800000001",
     course: "NDA", class_level: "12 passed", channel: "instagram", page: null, from_ad: true, reason: "Shared a phone number",
+    account: "@lws.pune",
   };
 
   it("carries its cursor and what a caller needs, nothing else", () => {
     expect(toFeedLead(row)).toEqual({
       cursor: `${AT}~${ID}`, leadAt: "2026-10-20T10:00:00+00:00", name: "Test Student", mobile: "+919800000001",
       course: "NDA", classLevel: "12 passed", channel: "instagram", page: null, fromAd: true, reason: "Shared a phone number",
+      account: "@lws.pune",
     });
   });
 
   it("sends blank text as null", () => {
     expect(toFeedLead({ ...row, name: "  ", reason: "" })).toMatchObject({ name: null, reason: null });
+  });
+
+  // Which WhatsApp number a chat came in on (founder, 2026-12-11): Admissions AI files the lead under it.
+  it("names the connected account it came in on, or null when there is none", () => {
+    expect(toFeedLead({ ...row, channel: "whatsapp", account: "+91 76206 99213" })).toMatchObject({ account: "+91 76206 99213" });
+    expect(toFeedLead({ ...row, channel: "website", account: null })).toMatchObject({ account: null });
+    expect(toFeedLead({ ...row, account: " " })).toMatchObject({ account: null });
   });
 });
