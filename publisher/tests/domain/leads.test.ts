@@ -86,6 +86,12 @@ describe("sourceLabel", () => {
   it("calls LWS Pune's own app by its name (founder, 2026-11-20: source \"LWS Pune App\")", () => {
     expect(sourceLabel({ channel: "app", account: null, fromAd: false })).toBe("LWS Pune App");
   });
+  it("names an outside marketer's leads by who ran them, without a channel (founder, 2026-12-12)", () => {
+    expect(sourceLabel({ channel: "agency", account: null, fromAd: true, page: "Digital Marketing Saurabh" }))
+      .toBe("Digital Marketing Saurabh (ad)");
+    expect(sourceLabel({ channel: "website", account: null, fromAd: false, page: "lwspune.com popup form" }))
+      .toBe("Website lwspune.com popup form");
+  });
 });
 
 describe("transcript", () => {

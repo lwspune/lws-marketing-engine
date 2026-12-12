@@ -43,6 +43,10 @@ when convenient (Account → Access Tokens; Project Settings → Database → re
 
 ## Deferred improvements
 
+### Ad-draft database tests use fixed dates that have passed (logged 2026-12-12)
+`publisher/tests/db/ads.test.ts` builds drafts from 1–8 Nov 2026; since then approval refuses them ("This ad ends within
+a day"), so 5 tests fail on every run. Fix: dates relative to now (e.g. start tomorrow, end in a week). Test-only change.
+
 ### Lead quality in Insights (logged 2026-12-08)
 Each EIS enquiry's verdict (genuine / not interested / spam / unreachable) is now stored on `eis_enquiries` (0035) at every
 "update leads". Once a few weeks of runs exist, an owners-only Insights box could show % genuine per source over the last
