@@ -30,15 +30,23 @@ export interface EisLead {
 
 export interface EisImportRow {
   "Enquiry Date*": string; "Name*": string; "Gender*": string; "Mobile No*": string;
-  "Interested In Courses*": string; "Committed Fees*": string; "Enquiry Source": string; "Remark": string;
+  "Interested In Courses*": string; "Committed Fees*": string; "City": string; "Enquiry Source": string; "Remark": string;
 }
 
-const REMARK_MAX = 500;
+const REMARK_MAX = 400; // the edit form's maxlength
 
-/** Text EIS can save. It fails a whole row on emoji and other characters past U+FFFF ("krupa💕", "𝔂𝓪𝓼𝓱", 2026-12-12):
- *  fancy letters become plain ones (NFKC), emoji and symbols go, with any space before them. */
+/* Text staff can save. The import itself fails a row on emoji ("krupa💕", "𝔂𝓪𝓼𝓱", 2026-12-12), and EIS's edit form, which
+ * staff use to assign an enquiry, refuses names with anything but English letters, spaces and "." and remarks with
+ * ` " ' or non-English characters (its own validator, checked 2026-12-12). Fancy letters become plain ones (NFKC);
+ * emoji go with the space before them. */
 const SYMBOLS = /\s*(?:[\p{Extended_Pictographic}\u{FE0E}\u{FE0F}\u{200D}]|[\u{10000}-\u{10FFFF}])+/gu;
-const eisText = (t: string): string => t.normalize("NFKC").replace(SYMBOLS, "").replace(/\s+/g, " ").trim();
+const plain = (t: string): string => t.normalize("NFKC").replace(SYMBOLS, "");
+const eisName = (t: string): string => {
+  const n = plain(t).replace(/[_\-]+/g, " ").replace(/[^A-Za-z .]/g, "").replace(/\s+/g, " ").trim();
+  return /[A-Za-z]/.test(n) ? n : "Unknown";
+};
+const eisRemark = (t: string): string => plain(t).replace(/[\u00b7\u2010-\u2015\u2212]/g, "-").replace(/[`"'\u2018\u2019\u201c\u201d]/g, "")
+  .replace(/[^\x20-\x7E]/g, "").replace(/\s+/g, " ").trim();
 
 /** EIS course ids for what the lead asked for; Unknown when it names no course EIS has. */
 export function eisCourseIds(course: string | null): number[] {
@@ -86,17 +94,18 @@ export function eisImportRows(leads: EisLead[], inEis: Iterable<string>, now: Da
     if (known.has(l.contact)) { skipped.push({ contact: l.contact, why: "already in EIS" }); continue; }
     if (seen.has(l.contact)) { skipped.push({ contact: l.contact, why: "repeat" }); continue; }
     seen.add(l.contact);
-    const remark = [`GoPost: ${l.source}`, `Lead came in ${istDate(l.lead_at)}`, l.course?.trim() ? `Course: ${l.course.trim()}` : null, l.reason?.trim() || null]
+    const remark = [`GoPost: ${l.source}`, `Lead came in ${istDate(l.lead_at)}`, "City not known", l.course?.trim() ? `Course: ${l.course.trim()}` : null, l.reason?.trim() || null]
       .filter(Boolean).join(". ");
     rows.push({
       "Enquiry Date*": istDate(now.toISOString()),
-      "Name*": eisText(l.name ?? "") || "Unknown",
+      "Name*": eisName(l.name ?? ""),
       "Gender*": "Male", // required by EIS; GoPost doesn't know it (EIS's own form defaults to Male too)
       "Mobile No*": l.contact.slice(3),
       "Interested In Courses*": eisCourseIds(l.course).join(","),
       "Committed Fees*": "0", // nobody has committed to a fee yet
+      "City": "Pune", // EIS's edit form requires one (staff can't save without it); its own default, hence "City not known"
       "Enquiry Source": eisSource(l.channel),
-      "Remark": eisText(remark).slice(0, REMARK_MAX),
+      "Remark": eisRemark(remark).slice(0, REMARK_MAX),
     });
   }
   return { rows, skipped };
