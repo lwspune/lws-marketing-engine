@@ -459,6 +459,15 @@ Excel download (the page says how many); the row stays, so no import adds that n
 Admissions AI keeps whatever it already received, so the same file then goes to Admissions AI's own `npm run leads:eis`
 (its migration 0033, founder 2026-12-08): every lead there with one of those numbers moves to the In EIS stage, Not
 interested included. First check: 12 of EIS's newest 25 enquiries were GoPost leads.
+**New leads into EIS (founder 2026-12-12: "move everything to EIS", "only new leads go to EIS", unassigned "so they can be
+manually assigned"):** the last step of every "update leads", after the EIS copy is refreshed (`eis:import`). `npm run
+leads:to-eis -- --org=lws-pune --since=2026-12-12 --out=<rows.json>` lists unmarked leads added since that floor whose number
+EIS has never seen as student or guardian (`src/lib/domain/eisImport.ts`: course → EIS course id, else Unknown; channel →
+EIS source, Saurabh's `agency` → Facebook; Gender Male, fee 0, nobody assigned, GoPost source + reason in Remark) and prints
+them for the founder's yes → `powershell -File scripts/eis-import-xls.ps1 -Rows <rows.json> -Out <file.xls>` (EIS's template
+format, through Excel) → EIS Enquiry → Import Enquiry (upload, Import Data; it reports Success/Failed) → check each number
+once in the Enquiry List → `leads:eis --file=<rows.numbers.json>` here and in Admissions AI. EIS's Lead section is unused
+since Nov 2025: enquiries only. First import 2026-12-12: 11 of 11.
 **Paused lead sources (0034, founder 2026-12-08):** EIS's comments on the 724 GoPost leads staff had entered there
 (`analytics/lead-quality-2026-12-08.md`, local only; EIS's Excel export, since its CSV breaks on commas in comments) showed
 the NDA age calculator, PYQ Vault's feeds and LWS Pune App sign-ups bring the fewest genuine leads (12–23%, against 62–63%
