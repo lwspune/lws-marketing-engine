@@ -9,6 +9,7 @@ export const EIS_COURSE = {
   cds: 26189, // CDS (IMA/INA/AFA) + AFCAT+CAPF
   nda1: 25316, // NDA - 1 Year
   nda2: 27388, // NDA 2 Year + SSB
+  nda10: 27652, // 10th NDA: the website's "NDA Foundation" (founder, 2026-12-12)
   unknown: 29490, // Unknown: staff pick the course on the first call
 } as const;
 
@@ -40,6 +41,7 @@ export function eisCourseIds(course: string | null): number[] {
   const ids: number[] = [];
   if (/\bspi\b/i.test(c)) ids.push(EIS_COURSE.spi);
   if (/\b(cds|afcat)\b/i.test(c)) ids.push(EIS_COURSE.cds);
+  else if (/\bfoundation\b/i.test(c)) ids.push(EIS_COURSE.nda10);
   else if (/\bnda\b/i.test(c) && /\b2\s*-?\s*y(ea)?rs?\b/i.test(c)) ids.push(EIS_COURSE.nda2);
   else if (/\bnda\b/i.test(c) && /\b1\s*-?\s*y(ea)?rs?\b/i.test(c)) ids.push(EIS_COURSE.nda1);
   return ids.length ? ids : [EIS_COURSE.unknown];

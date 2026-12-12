@@ -17,6 +17,7 @@ describe("eisCourseIds", () => {
     expect(eisCourseIds("NDA 1 Year")).toEqual([EIS_COURSE.nda1]);
     expect(eisCourseIds("CDS")).toEqual([EIS_COURSE.cds]);
     expect(eisCourseIds("NDA, CDS, AFCAT")).toEqual([EIS_COURSE.cds]);
+    expect(eisCourseIds("NDA Foundation")).toEqual([EIS_COURSE.nda10]); // founder, 2026-12-12: "map NDA Foundation to 10th NDA"
     expect(eisCourseIds("NDA")).toEqual([EIS_COURSE.unknown]);
     expect(eisCourseIds(null)).toEqual([EIS_COURSE.unknown]);
   });
