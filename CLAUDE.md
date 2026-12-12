@@ -445,6 +445,11 @@ newest app lead; the browser tool cuts output at ~1,000 characters, so read ~18 
 `npm run leads:add -- --org=lws-pune --channel=app --file=…` (channel `app`, shown "LWS Pune App", no `--via`). Skip the
 app-store reviewer account "App Review" (8989898989). First import: sign-ups from 1 Jun 2026 (founder), 189 → 169 new. **From 25 Nov 2026 only
 sign-ups whose State is Maharashtra** (founder: "going forward import only maharashtra leads"); earlier ones stay.
+**Outside marketers' leads (0040, founder 2026-12-12):** leads someone outside LWS hands over, first Saurabh's Meta
+lead-form sheet ("Digital Marketing (Saurabh)", read in the daily "update leads" through the Google Drive connector), are
+channel `agency` with the marketer's name in `page` (required: `leads_agency_named`): `npm run leads:add -- --org=lws-pune
+--channel=agency --via="Digital Marketing Saurabh" --file=…`. Shown as "Digital Marketing Saurabh (ad)" here, in Admissions AI
+(`sourceName`) and in the lead quality report, with no channel in front.
 **Leads already in EIS (0033, founder 2026-12-05):** EIS ("Easy Institute Software", https://eisdigital.com/cloud/ezeon/enquirySearch)
 is where LWS's staff enter enquiries. At the end of every "update leads", Claude reads its Enquiry List in Chrome, read-only
 (newest first; Contact cells of rows dated since the last check; EIS has a bulk-delete link nearby: never click it), and
