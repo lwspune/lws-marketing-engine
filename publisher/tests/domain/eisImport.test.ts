@@ -36,18 +36,19 @@ describe("eisSource", () => {
 });
 
 describe("eisImportRows", () => {
-  it("makes one template row per new lead: IST date, ten-digit mobile, course id, no fee, no one assigned", () => {
-    const { rows, skipped } = eisImportRows([lead()], []);
+  it("makes one template row per new lead: dated the day it goes in, ten-digit mobile, course id, no fee, no one assigned", () => {
+    // Dated the import day so it shows under EIS's "Today" filter (founder, 2026-12-12); when the lead came in goes in the remark.
+    const { rows, skipped } = eisImportRows([lead({ lead_at: "2026-12-05T10:00:00Z" })], [], new Date("2026-12-11T20:00:00Z"));
     expect(skipped).toEqual([]);
     expect(rows).toEqual([{
-      "Enquiry Date*": "12/12/2026", // 20:00 UTC on the 11th is the 12th in India
+      "Enquiry Date*": "12/12/2026", // imported 20:00 UTC on the 11th = the 12th in India
       "Name*": "Test Parent",
       "Gender*": "Male",
       "Mobile No*": "9000000001",
       "Interested In Courses*": String(EIS_COURSE.spi),
       "Committed Fees*": "0",
       "Enquiry Source": "Facebook",
-      "Remark": "GoPost: Test Marketer (ad). Course: SPI Crash Course. Meta lead form: yes, interested",
+      "Remark": "GoPost: Test Marketer (ad). Lead came in 05/12/2026. Course: SPI Crash Course. Meta lead form: yes, interested",
     }]);
   });
 

@@ -463,7 +463,7 @@ interested included. First check: 12 of EIS's newest 25 enquiries were GoPost le
 manually assigned"):** the last step of every "update leads", after the EIS copy is refreshed (`eis:import`). `npm run
 leads:to-eis -- --org=lws-pune --since=2026-12-12 --out=<rows.json>` lists unmarked leads added since that floor whose number
 EIS has never seen as student or guardian (`src/lib/domain/eisImport.ts`: course → EIS course id, else Unknown; channel →
-EIS source, Saurabh's `agency` → Facebook; Gender Male, fee 0, nobody assigned, GoPost source + reason in Remark) and prints
+EIS source, Saurabh's `agency` → Facebook; Gender Male, fee 0, nobody assigned, dated the import day so it shows under EIS's "Today" filter (founder 2026-12-12), GoPost source + the day the lead came in + reason in Remark; names and remarks made plain, as EIS fails a row on emoji) and prints
 them for the founder's yes → `powershell -File scripts/eis-import-xls.ps1 -Rows <rows.json> -Out <file.xls>` (EIS's template
 format, through Excel) → EIS Enquiry → Import Enquiry (upload, Import Data; it reports Success/Failed) → check each number
 once in the Enquiry List → `leads:eis --file=<rows.numbers.json>` here and in Admissions AI. EIS's Lead section is unused
