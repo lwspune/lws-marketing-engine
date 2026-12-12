@@ -47,7 +47,7 @@ describe("eisImportRows", () => {
       "Mobile No*": "9000000001",
       "Interested In Courses*": String(EIS_COURSE.spi),
       "Committed Fees*": "0",
-      "City": "Pune", // required to save an edit in EIS; GoPost doesn't know it, so the remark says so
+      "City": "337944", // EIS's id for Pune: its import takes city ids only ("City is not integer"); the edit form needs one
       "Enquiry Source": "Facebook",
       "Remark": "GoPost: Test Marketer (ad). Lead came in 05/12/2026. City not known. Course: SPI Crash Course. Meta lead form: yes, interested",
     }]);
@@ -103,7 +103,7 @@ describe("eisRowCells", () => {
     expect(cells).toHaveLength(27);
     expect(EIS_IMPORT_HEADERS[0]).toBe("Enquiry No");
     expect(cells[EIS_IMPORT_HEADERS.indexOf("Mobile No*")]).toBe("9000000001");
-    expect(cells[EIS_IMPORT_HEADERS.indexOf("City")]).toBe("Pune");
+    expect(cells[EIS_IMPORT_HEADERS.indexOf("City")]).toBe("337944");
     expect(cells[EIS_IMPORT_HEADERS.indexOf("Enquiry Status")]).toBe("");
   });
 });

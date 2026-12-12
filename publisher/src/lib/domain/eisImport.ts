@@ -34,6 +34,8 @@ export interface EisImportRow {
 }
 
 const REMARK_MAX = 400; // the edit form's maxlength
+/** EIS's id for Pune (its city list): the import takes ids only and refuses the name ("City is not integer"). */
+const EIS_PUNE = "337944";
 
 /* Text staff can save. The import itself fails a row on emoji ("krupa💕", "𝔂𝓪𝓼𝓱", 2026-12-12), and EIS's edit form, which
  * staff use to assign an enquiry, refuses names with anything but English letters, spaces and "." and remarks with
@@ -103,7 +105,7 @@ export function eisImportRows(leads: EisLead[], inEis: Iterable<string>, now: Da
       "Mobile No*": l.contact.slice(3),
       "Interested In Courses*": eisCourseIds(l.course).join(","),
       "Committed Fees*": "0", // nobody has committed to a fee yet
-      "City": "Pune", // EIS's edit form requires one (staff can't save without it); its own default, hence "City not known"
+      "City": EIS_PUNE, // EIS's edit form requires one (staff can't save without it); its own default, hence "City not known"
       "Enquiry Source": eisSource(l.channel),
       "Remark": eisRemark(remark).slice(0, REMARK_MAX),
     });
