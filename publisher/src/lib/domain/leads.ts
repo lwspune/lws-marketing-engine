@@ -76,10 +76,11 @@ export const formatPhone = (contact: string): string =>
 
 const CHANNEL: Record<string, string> = {
   instagram: "Instagram", facebook: "Facebook", whatsapp: "WhatsApp", website: "Website", app: "LWS Pune App",
+  agency: "", // an outside marketer's leads (0040) are named by the marketer alone, held in `page`
 };
 
 export const sourceLabel = (s: { channel: string; account: string | null; fromAd: boolean; page?: string | null }): string =>
-  `${CHANNEL[s.channel] ?? s.channel}${s.account ? ` ${s.account}` : ""}${s.page ? ` ${s.page}` : ""}${s.fromAd ? " (ad)" : ""}`;
+  [CHANNEL[s.channel] ?? s.channel, s.account, s.page].filter(Boolean).join(" ") + (s.fromAd ? " (ad)" : "");
 
 // Website form (founder, 2026-10-21; migration 0017). lwspune.com emails every entry from lws.adacoount@gmail.com as
 // "Student's Full Name: … Mobile Number: … Courses : … State: … --- Date: … Page URL: …" (older entries put State
