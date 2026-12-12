@@ -71,8 +71,10 @@ const istDate = (iso: string): string => {
   return `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
 };
 
-/** Leads → template rows, leaving out numbers EIS already has (`inEis`, +91 form), repeats and non-Indian contacts. */
-export function eisImportRows(leads: EisLead[], inEis: Iterable<string>): {
+/** Leads → template rows, leaving out numbers EIS already has (`inEis`, +91 form), repeats and non-Indian contacts.
+ *  Each row is dated `now` (the import day, so it shows under EIS's "Today" filter, founder 2026-12-12); the day the lead
+ *  came in goes in the remark. */
+export function eisImportRows(leads: EisLead[], inEis: Iterable<string>, now: Date = new Date()): {
   rows: EisImportRow[]; skipped: { contact: string; why: "already in EIS" | "repeat" | "not an Indian mobile" }[];
 } {
   const known = new Set(inEis);
@@ -84,10 +86,10 @@ export function eisImportRows(leads: EisLead[], inEis: Iterable<string>): {
     if (known.has(l.contact)) { skipped.push({ contact: l.contact, why: "already in EIS" }); continue; }
     if (seen.has(l.contact)) { skipped.push({ contact: l.contact, why: "repeat" }); continue; }
     seen.add(l.contact);
-    const remark = [`GoPost: ${l.source}`, l.course?.trim() ? `Course: ${l.course.trim()}` : null, l.reason?.trim() || null]
+    const remark = [`GoPost: ${l.source}`, `Lead came in ${istDate(l.lead_at)}`, l.course?.trim() ? `Course: ${l.course.trim()}` : null, l.reason?.trim() || null]
       .filter(Boolean).join(". ");
     rows.push({
-      "Enquiry Date*": istDate(l.lead_at),
+      "Enquiry Date*": istDate(now.toISOString()),
       "Name*": eisText(l.name ?? "") || "Unknown",
       "Gender*": "Male", // required by EIS; GoPost doesn't know it (EIS's own form defaults to Male too)
       "Mobile No*": l.contact.slice(3),
