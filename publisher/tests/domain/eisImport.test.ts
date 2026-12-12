@@ -47,8 +47,9 @@ describe("eisImportRows", () => {
       "Mobile No*": "9000000001",
       "Interested In Courses*": String(EIS_COURSE.spi),
       "Committed Fees*": "0",
+      "City": "Pune", // required to save an edit in EIS; GoPost doesn't know it, so the remark says so
       "Enquiry Source": "Facebook",
-      "Remark": "GoPost: Test Marketer (ad). Lead came in 05/12/2026. Course: SPI Crash Course. Meta lead form: yes, interested",
+      "Remark": "GoPost: Test Marketer (ad). Lead came in 05/12/2026. City not known. Course: SPI Crash Course. Meta lead form: yes, interested",
     }]);
   });
 
@@ -70,22 +71,28 @@ describe("eisImportRows", () => {
     expect(rows[0]["Name*"]).toBe("Unknown");
   });
 
-  it("writes names and remarks in characters EIS can save: fancy letters made plain, emoji dropped", () => {
-    // EIS failed whole rows on "𝔂𝓪𝓼𝓱 𝔀𝓪𝓰𝓱" and "krupa💕" with a "server issue" (2026-12-12).
+  it("writes names and remarks staff can save in EIS's edit form", () => {
+    // The import took "𝔂𝓪𝓼𝓱 𝔀𝓪𝓰𝓱" and "krupa💕" badly ("server issue"), and EIS's edit form refuses names with anything but
+    // English letters, spaces and "." and remarks with ` " ' or non-English characters, so staff couldn't save (2026-12-12).
     const { rows } = eisImportRows([
-      lead({ name: "𝓣𝓮𝓼𝓽 𝓝𝓪𝓶𝓮", contact: "+919000000004", reason: "Wrote \"interested 🙏\"" }),
-      lead({ name: "tester💕", contact: "+919000000005" }),
+      lead({ name: "𝓣𝓮𝓼𝓽 𝓝𝓪𝓶𝓮", contact: "+919000000004", reason: "Wrote \"interested 🙏\" — it's ok" }),
+      lead({ name: "tester💕", contact: "+919000000005", source: "Website PYQ Vault · account" }),
       lead({ name: "💕✨", contact: "+919000000006" }),
-      lead({ name: "राहुल पाटील", contact: "+919000000007" }),
+      lead({ name: "राहुल पाटील", contact: "+919000000007", reason: "नाव: राहुल" }),
+      lead({ name: "@test_handle_1", contact: "+919000000008" }),
+      lead({ name: "Anne-Marie D'Souza", contact: "+919000000009" }),
+      lead({ name: "A. Tester", contact: "+919000000010" }),
     ], []);
-    expect(rows.map((r) => r["Name*"])).toEqual(["Test Name", "tester", "Unknown", "राहुल पाटील"]);
-    expect(rows[0]["Remark"]).toContain("Wrote \"interested\"");
-    expect(rows.every((r) => !/[\u{10000}-\u{10FFFF}]/u.test(r["Name*"] + r["Remark"]))).toBe(true);
+    expect(rows.map((r) => r["Name*"])).toEqual(["Test Name", "tester", "Unknown", "Unknown", "test handle", "Anne Marie DSouza", "A. Tester"]);
+    expect(rows[0]["Remark"]).toContain("Wrote interested - its ok");
+    expect(rows[1]["Remark"]).toMatch(/^GoPost: Website PYQ Vault - account\. /);
+    expect(rows.every((r) => /^[\x20-\x7E]*$/.test(r["Remark"]) && !/[`"']/.test(r["Remark"]))).toBe(true);
+    expect(rows.every((r) => /^[A-Za-z .]+$/.test(r["Name*"]))).toBe(true);
   });
 
   it("keeps the remark within EIS's limit", () => {
     const { rows } = eisImportRows([lead({ reason: "x".repeat(2000) })], []);
-    expect(rows[0]["Remark"].length).toBeLessThanOrEqual(500);
+    expect(rows[0]["Remark"].length).toBeLessThanOrEqual(400); // the edit form's maxlength
   });
 });
 
@@ -96,6 +103,7 @@ describe("eisRowCells", () => {
     expect(cells).toHaveLength(27);
     expect(EIS_IMPORT_HEADERS[0]).toBe("Enquiry No");
     expect(cells[EIS_IMPORT_HEADERS.indexOf("Mobile No*")]).toBe("9000000001");
+    expect(cells[EIS_IMPORT_HEADERS.indexOf("City")]).toBe("Pune");
     expect(cells[EIS_IMPORT_HEADERS.indexOf("Enquiry Status")]).toBe("");
   });
 });

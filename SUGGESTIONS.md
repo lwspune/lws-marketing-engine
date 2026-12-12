@@ -43,6 +43,17 @@ when convenient (Account → Access Tokens; Project Settings → Database → re
 
 ## Deferred improvements
 
+### EIS import: rows staff can't save (logged 2026-12-12; import FIXED same day, 13 old rows left)
+EIS's edit form refuses to save an imported enquiry for two reasons the import itself never checks: no City (the
+template's City column is blank, so the form shows "Pune" in red) and the characters ` " ' − in the Remark ("Special
+character not allowed"; our remarks quote chat text). Staff pressing Update after assigning one sees nothing happen, which
+is probably the founder's "assign field is no longer editable". Fix in `eisImport.ts`: City "Pune" in the template row, and
+`eisText` drops those four characters. The 106 enquiries re-dated on 2026-12-12 got Pune and clean remarks then; the 13
+already dated 12/12 and every earlier import still need the same fix by hand or a re-edit pass.
+**Fixed for new imports** (`eisImport.ts`): City "Pune" + "City not known" in the remark, names English letters/spaces/"." only
+(else Unknown), remarks ASCII without ` " ', at most 400 characters. Still open: the 13 imported on 2026-12-12 morning (11 already
+assigned by staff, so they may be fine); first real import with the City column will show whether EIS takes the text "Pune".
+
 ### Ad-draft database tests use fixed dates that have passed (logged 2026-12-12)
 `publisher/tests/db/ads.test.ts` builds drafts from 1–8 Nov 2026; since then approval refuses them ("This ad ends within
 a day"), so 5 tests fail on every run. Fix: dates relative to now (e.g. start tomorrow, end in a week). Test-only change.
