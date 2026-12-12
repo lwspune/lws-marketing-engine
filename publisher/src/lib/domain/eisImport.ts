@@ -1,0 +1,98 @@
+// New leads into EIS (founder, 2026-12-12): every "update leads" ends by importing the day's new leads into EIS's
+// Enquiry List with its Excel template (Enquiry → Import Enquiry), only numbers EIS has never seen, as student or
+// guardian, and assigned to no one, so staff assign them by hand. These rules turn GoPost leads into template rows;
+// scripts/leads-to-eis.ts reads the leads and scripts/eis-import-xls.ps1 writes the .xls.
+
+/** EIS's course ids, read off its Add Enquiry form (2026-12-12). */
+export const EIS_COURSE = {
+  spi: 26400, // SPI - Crash Course
+  cds: 26189, // CDS (IMA/INA/AFA) + AFCAT+CAPF
+  nda1: 25316, // NDA - 1 Year
+  nda2: 27388, // NDA 2 Year + SSB
+  unknown: 29490, // Unknown: staff pick the course on the first call
+} as const;
+
+/** The import template's columns, in order (EIS-Enquiry-Import-Template.xls, sheet Excel-Import-Template). */
+export const EIS_IMPORT_HEADERS = [
+  "Enquiry No", "Enquiry Date*", "Name*", "Gender*", "Date of Birth", "Mobile No*", "Email", "City", "College/School",
+  "Class/ Degree", "Batch", "Interested In Courses*", "Committed Fees*", "Enquiry Source", "Next Inst. Date", "Address",
+  "University", "Medium", "Pre Class Percentage", "FB Link", "Career Objective", "Relative Name", "Relation Contact",
+  "Relative Occupation", "Remark", "Enquiry Status", "Tag",
+] as const;
+
+export interface EisLead {
+  contact: string; name: string | null; course: string | null; lead_at: string;
+  channel: string; page: string | null; from_ad: boolean; reason: string | null;
+  /** GoPost's own name for the source (sourceLabel), kept in the remark. */
+  source: string;
+}
+
+export interface EisImportRow {
+  "Enquiry Date*": string; "Name*": string; "Gender*": string; "Mobile No*": string;
+  "Interested In Courses*": string; "Committed Fees*": string; "Enquiry Source": string; "Remark": string;
+}
+
+const REMARK_MAX = 500;
+
+/** EIS course ids for what the lead asked for; Unknown when it names no course EIS has. */
+export function eisCourseIds(course: string | null): number[] {
+  const c = course ?? "";
+  const ids: number[] = [];
+  if (/\bspi\b/i.test(c)) ids.push(EIS_COURSE.spi);
+  if (/\b(cds|afcat)\b/i.test(c)) ids.push(EIS_COURSE.cds);
+  else if (/\bnda\b/i.test(c) && /\b2\s*-?\s*y(ea)?rs?\b/i.test(c)) ids.push(EIS_COURSE.nda2);
+  else if (/\bnda\b/i.test(c) && /\b1\s*-?\s*y(ea)?rs?\b/i.test(c)) ids.push(EIS_COURSE.nda1);
+  return ids.length ? ids : [EIS_COURSE.unknown];
+}
+
+/** The lead's source as one of EIS's Enquiry Source names. */
+export function eisSource(channel: string): string {
+  switch (channel) {
+    case "agency": return "Facebook"; // outside marketers' Meta lead forms (Saurabh; founder, 2026-12-12)
+    case "facebook": return "Facebook";
+    case "instagram": return "Instagram";
+    case "website": return "Website";
+    case "whatsapp": return "WhatsApp Marketing";
+    case "app": return "LWS Pune App";
+    default: return "Other";
+  }
+}
+
+/** "2026-12-11T20:00:00Z" → "12/12/2026", the date in India. */
+const istDate = (iso: string): string => {
+  const d = new Date(Date.parse(iso) + 5.5 * 3600e3).toISOString().slice(0, 10);
+  return `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
+};
+
+/** Leads → template rows, leaving out numbers EIS already has (`inEis`, +91 form), repeats and non-Indian contacts. */
+export function eisImportRows(leads: EisLead[], inEis: Iterable<string>): {
+  rows: EisImportRow[]; skipped: { contact: string; why: "already in EIS" | "repeat" | "not an Indian mobile" }[];
+} {
+  const known = new Set(inEis);
+  const seen = new Set<string>();
+  const rows: EisImportRow[] = [];
+  const skipped: { contact: string; why: "already in EIS" | "repeat" | "not an Indian mobile" }[] = [];
+  for (const l of leads) {
+    if (!/^\+91[6-9]\d{9}$/.test(l.contact)) { skipped.push({ contact: l.contact, why: "not an Indian mobile" }); continue; }
+    if (known.has(l.contact)) { skipped.push({ contact: l.contact, why: "already in EIS" }); continue; }
+    if (seen.has(l.contact)) { skipped.push({ contact: l.contact, why: "repeat" }); continue; }
+    seen.add(l.contact);
+    const remark = [`GoPost: ${l.source}`, l.course?.trim() ? `Course: ${l.course.trim()}` : null, l.reason?.trim() || null]
+      .filter(Boolean).join(". ");
+    rows.push({
+      "Enquiry Date*": istDate(l.lead_at),
+      "Name*": l.name?.trim() || "Unknown",
+      "Gender*": "Male", // required by EIS; GoPost doesn't know it (EIS's own form defaults to Male too)
+      "Mobile No*": l.contact.slice(3),
+      "Interested In Courses*": eisCourseIds(l.course).join(","),
+      "Committed Fees*": "0", // nobody has committed to a fee yet
+      "Enquiry Source": eisSource(l.channel),
+      "Remark": remark.slice(0, REMARK_MAX),
+    });
+  }
+  return { rows, skipped };
+}
+
+/** One row as the template's 27 cells, in column order. */
+export const eisRowCells = (row: EisImportRow): string[] =>
+  EIS_IMPORT_HEADERS.map((h) => (row as unknown as Record<string, string>)[h] ?? "");
