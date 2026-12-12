@@ -35,6 +35,11 @@ export interface EisImportRow {
 
 const REMARK_MAX = 500;
 
+/** Text EIS can save. It fails a whole row on emoji and other characters past U+FFFF ("krupa💕", "𝔂𝓪𝓼𝓱", 2026-12-12):
+ *  fancy letters become plain ones (NFKC), emoji and symbols go, with any space before them. */
+const SYMBOLS = /\s*(?:[\p{Extended_Pictographic}\u{FE0E}\u{FE0F}\u{200D}]|[\u{10000}-\u{10FFFF}])+/gu;
+const eisText = (t: string): string => t.normalize("NFKC").replace(SYMBOLS, "").replace(/\s+/g, " ").trim();
+
 /** EIS course ids for what the lead asked for; Unknown when it names no course EIS has. */
 export function eisCourseIds(course: string | null): number[] {
   const c = course ?? "";
@@ -83,13 +88,13 @@ export function eisImportRows(leads: EisLead[], inEis: Iterable<string>): {
       .filter(Boolean).join(". ");
     rows.push({
       "Enquiry Date*": istDate(l.lead_at),
-      "Name*": l.name?.trim() || "Unknown",
+      "Name*": eisText(l.name ?? "") || "Unknown",
       "Gender*": "Male", // required by EIS; GoPost doesn't know it (EIS's own form defaults to Male too)
       "Mobile No*": l.contact.slice(3),
       "Interested In Courses*": eisCourseIds(l.course).join(","),
       "Committed Fees*": "0", // nobody has committed to a fee yet
       "Enquiry Source": eisSource(l.channel),
-      "Remark": remark.slice(0, REMARK_MAX),
+      "Remark": eisText(remark).slice(0, REMARK_MAX),
     });
   }
   return { rows, skipped };
