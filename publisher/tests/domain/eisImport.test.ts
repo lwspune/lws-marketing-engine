@@ -69,6 +69,19 @@ describe("eisImportRows", () => {
     expect(rows[0]["Name*"]).toBe("Unknown");
   });
 
+  it("writes names and remarks in characters EIS can save: fancy letters made plain, emoji dropped", () => {
+    // EIS failed whole rows on "𝔂𝓪𝓼𝓱 𝔀𝓪𝓰𝓱" and "krupa💕" with a "server issue" (2026-12-12).
+    const { rows } = eisImportRows([
+      lead({ name: "𝓣𝓮𝓼𝓽 𝓝𝓪𝓶𝓮", contact: "+919000000004", reason: "Wrote \"interested 🙏\"" }),
+      lead({ name: "tester💕", contact: "+919000000005" }),
+      lead({ name: "💕✨", contact: "+919000000006" }),
+      lead({ name: "राहुल पाटील", contact: "+919000000007" }),
+    ], []);
+    expect(rows.map((r) => r["Name*"])).toEqual(["Test Name", "tester", "Unknown", "राहुल पाटील"]);
+    expect(rows[0]["Remark"]).toContain("Wrote \"interested\"");
+    expect(rows.every((r) => !/[\u{10000}-\u{10FFFF}]/u.test(r["Name*"] + r["Remark"]))).toBe(true);
+  });
+
   it("keeps the remark within EIS's limit", () => {
     const { rows } = eisImportRows([lead({ reason: "x".repeat(2000) })], []);
     expect(rows[0]["Remark"].length).toBeLessThanOrEqual(500);
