@@ -26,7 +26,8 @@ export default async function ConversationPage({ params }: { params: { id: strin
       .order("sent_at", { ascending: false }).limit(200),
     supabase.from("connected_accounts").select("display_name").eq("id", c.account_id).maybeSingle(),
     c.channel === "whatsapp"
-      ? supabase.from("family_numbers").select("note").eq("phone", c.contact_id).maybeSingle()
+      ? // On both lists (0042): show the pasted note, the owner's own words ("pasted" sorts after "nda_tracker").
+        supabase.from("family_numbers").select("note").eq("phone", c.contact_id).order("source", { ascending: false }).limit(1).maybeSingle()
       : { data: null },
   ]);
   const messages = [...(msgs ?? [])].reverse();
