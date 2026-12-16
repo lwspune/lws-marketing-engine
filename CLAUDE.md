@@ -200,6 +200,12 @@ Human gate sits between drafting and publishing. Enforcement point for the no-sl
   syllabus, every fact sourced, our own faceless 3D, one line back to the written exam (framework F41–F43, lesson L79;
   ideas in `reels/lwspune-ideas.md`). The daily NDA maths question stories carry on.
 
+- **Current families get a standard reply (2026-12-16, founder).** Students and parents write to the WhatsApp number
+  that sends attendance (+91 76206 99213), which nobody reads. Owners keep a list of their numbers in the Inbox
+  ("Current families", pasted, replaced whole); a listed number that writes in gets a fixed reply sending them to the
+  office, at most once in 30 days and not while a person is chatting with them there, and is never a lead. First step
+  before automatic AI replies to enquiries (planned next; AI must never answer a current family).
+
 ## File structure
 
 ```
@@ -388,6 +394,14 @@ calls too much data (500, code 1) are retried at half size (`fetchConversations`
 message is from an ad (Meta's ad mark, or one of Meta's ready-made ad questions, `adStarts`) gets the account's saved
 reply once (`src/lib/inbox/autoReply.ts`). `claim_auto_reply` (service role) is the gate: switched on, never claimed,
 nobody has replied yet; a failed send calls `release_auto_reply`. Owners set text + on/off in the Inbox box (`set_auto_reply`).
+**Current families (0041, founder 2026-12-16):** `family_numbers` (org's students' and parents' WhatsApp numbers as
+`91XXXXXXXXXX`, optional note; owners read; `set_family_numbers` replaces the list whole, ≤ 5,000) and `family_replies`
+(per WhatsApp number: on/off + text, `set_family_reply`). After the webhook stores a WhatsApp delivery,
+`replyToFamilies` (`src/lib/inbox/familyReply.ts`, shares `sendClaimedReplies` with the ad auto-reply) asks
+`claim_family_reply` for everyone who wrote in the last hour (so a history import can't set it off): on, listed, not
+sent in 30 days, and no person replied there in 30 days. `leads_to_check` skips listed numbers. Pasted lists are read by
+`parseFamilyList` (`src/lib/domain/families.ts`). DB tests can preview an unapplied migration:
+`PREVIEW_MIGRATION=supabase/migrations/<file>.sql npx vitest run tests/db/<one file>` (tests/helpers/testdb.ts).
 **Leads (0016, founder 2026-10-21):** one list at `/leads` (owners only): name, contact, course, date, source, with
 "Download for Excel" (`/leads/export`, CSV) and Edit / "Not a lead" (marks the chat `not_lead` so it never comes back).
 Instagram chats become leads when the person shares a phone number or email (`findContact`, no AI); WhatsApp chats when
