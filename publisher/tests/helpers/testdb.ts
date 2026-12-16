@@ -1,5 +1,6 @@
 import { config } from "dotenv";
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { Client } from "pg";
 
 // DB integration tests run against TEST_DATABASE_URL (migrated with `npm run db:migrate -- --test`).
@@ -14,12 +15,20 @@ export const TEST_DB_URL = raw && !raw.includes("[YOUR-PASSWORD]") ? raw : undef
 
 export type Q = <T = Record<string, unknown>>(sql: string, params?: unknown[]) => Promise<T[]>;
 
+// Preview a migration not yet applied (TEST_DATABASE_URL is the live database, and an applied file never runs again):
+//   PREVIEW_MIGRATION=supabase/migrations/0041_x.sql npx vitest run tests/db/x.test.ts
+// runs the file at the start of every test's transaction, so it is rolled back with the test. Name only the new test
+// file: a migration that alters a table locks it for the whole test, so many files at once time out (and the live
+// webhook waits meanwhile). Leave it unset otherwise.
+const preview = process.env.PREVIEW_MIGRATION ? readFileSync(process.env.PREVIEW_MIGRATION, "utf8") : null;
+
 export async function withTx(fn: (q: Q, db: Client) => Promise<void>) {
   const db = new Client({ connectionString: TEST_DB_URL, ssl: { rejectUnauthorized: false } });
   await db.connect();
   const q: Q = async (sql, params) => (await db.query(sql, params as unknown[])).rows as never;
   try {
     await db.query("begin");
+    if (preview) await db.query(preview);
     await fn(q, db);
   } finally {
     await db.query("rollback").catch(() => {});
