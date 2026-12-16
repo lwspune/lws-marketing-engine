@@ -1,7 +1,8 @@
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { handleMetaWebhook } from "@/lib/inbox/webhook";
-import { autoReplyStore, fillProfiles, ingestRows } from "@/lib/inbox/store";
+import { autoReplyStore, familyReplyStore, fillProfiles, ingestRows } from "@/lib/inbox/store";
 import { autoReplyToAds } from "@/lib/inbox/autoReply";
+import { replyToFamilies } from "@/lib/inbox/familyReply";
 import { metaConfigFromEnv } from "@/lib/platforms/meta";
 
 // Meta calls this for every Instagram DM (app dashboard → Webhooks → Instagram → messages), every Facebook Page
@@ -20,6 +21,7 @@ const deps = () => {
     ingest: (platform: Parameters<typeof ingestRows>[1], externalId: string, rows: Parameters<typeof ingestRows>[3]) => ingestRows(db, platform, externalId, rows),
     fillProfiles: (needs: Parameters<typeof fillProfiles>[2]) => fillProfiles(db, metaConfigFromEnv(), needs),
     autoReply: (externalId: string, rows: Parameters<typeof autoReplyToAds>[1]) => autoReplyToAds(externalId, rows, autoReplyStore(db, metaConfigFromEnv())),
+    familyReply: (externalId: string, rows: Parameters<typeof replyToFamilies>[1]) => replyToFamilies(externalId, rows, familyReplyStore(db, metaConfigFromEnv())),
   };
 };
 

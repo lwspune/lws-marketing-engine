@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { InboxRow } from "@/lib/domain/inbox";
 import type { MetaConfig } from "@/lib/platforms/meta";
-import { fetchFacebookProfile, fetchInstagramProfile, sendInstagramText } from "@/lib/platforms/metaMessages";
+import { fetchFacebookProfile, fetchInstagramProfile, sendInstagramText, sendWhatsAppText } from "@/lib/platforms/metaMessages";
 import type { AutoReplyDeps } from "./autoReply";
 import type { InboxPlatform, NeedsProfile } from "./webhook";
 
@@ -65,6 +65,33 @@ export function autoReplyStore(db: SupabaseClient, cfg: MetaConfig): Omit<AutoRe
     },
     record: async (externalId, row) => {
       await ingestRows(db, "instagram", externalId, [row]);
+    },
+  };
+}
+
+/** The current-families reply's database and WhatsApp calls (claim/release through 0041's functions). */
+export function familyReplyStore(db: SupabaseClient, cfg: MetaConfig): Omit<AutoReplyDeps, "logger" | "now"> {
+  return {
+    claim: async (externalId, contactId) => {
+      const { data, error } = await db.rpc("claim_family_reply", { p_external_id: externalId, p_contact_id: contactId });
+      if (error) throw new Error(`claim_family_reply: ${error.message}`);
+      return ((data ?? []) as { conversation_id: string; account_id: string; body: string }[])
+        .map((r) => ({ conversationId: r.conversation_id, accountId: r.account_id, body: r.body }));
+    },
+    release: async (conversationId) => {
+      const { error } = await db.rpc("release_family_reply", { p_conversation: conversationId });
+      if (error) throw new Error(`release_family_reply: ${error.message}`);
+    },
+    send: async (accountId, contactId, text) => {
+      const [{ data: token }, { data: account }] = await Promise.all([
+        db.rpc("get_account_token", { p_account: accountId }),
+        db.from("connected_accounts").select("external_id").eq("id", accountId).maybeSingle(),
+      ]);
+      if (!token || !account) throw new Error("The WhatsApp connection needs renewing (SETUP.md step 9).");
+      return sendWhatsAppText(cfg, { token: token as string, phoneNumberId: account.external_id as string, to: contactId, text });
+    },
+    record: async (externalId, row) => {
+      await ingestRows(db, "whatsapp", externalId, [row]);
     },
   };
 }

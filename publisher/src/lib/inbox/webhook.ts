@@ -5,7 +5,8 @@ import { fail, ok } from "@/lib/publishing/result";
 // The /api/webhooks/meta handler, kept free of Next and Supabase so it can be tested directly (like cron.ts).
 // GET: Meta checks the address once with our verify token. POST: one signed delivery of Instagram DMs, Facebook Page
 // (Messenger) messages or WhatsApp messages (the same address serves all three). Storing failures
-// answer 500 so Meta delivers again (the database ignores duplicates); a failed auto-reply or name lookup doesn't.
+// answer 500 so Meta delivers again (the database ignores duplicates); a failed auto-reply, family reply or name lookup
+// doesn't.
 
 export type InboxPlatform = "instagram" | "whatsapp" | "facebook";
 /** `platform` says where to look the name up (set by the webhook; the backfill fills names itself). */
@@ -18,6 +19,8 @@ export interface WebhookDeps {
   fillProfiles: (needs: NeedsProfile[]) => Promise<void>;
   /** Auto-reply to people who just messaged from an ad (Instagram only; src/lib/inbox/autoReply.ts). */
   autoReply?: (accountExternalId: string, rows: InboxRow[]) => Promise<number>;
+  /** The standard reply to current families who write in (WhatsApp only; src/lib/inbox/familyReply.ts). */
+  familyReply?: (accountExternalId: string, rows: InboxRow[]) => Promise<number>;
   logger?: { error: (...args: unknown[]) => void };
 }
 
@@ -48,9 +51,9 @@ export async function handleMetaWebhook(req: Request, deps: WebhookDeps): Promis
     return Response.json(fail("invalid_input", "Body is not JSON."), { status: 400 });
   }
 
-  const instagram = parseInstagramWebhook(body);
+  const instagram = parseInstagramWebhook(body), whatsapp = parseWhatsAppWebhook(body);
   const groups: [InboxPlatform, typeof instagram][] = [
-    ["instagram", instagram], ["facebook", parseFacebookWebhook(body)], ["whatsapp", parseWhatsAppWebhook(body)],
+    ["instagram", instagram], ["facebook", parseFacebookWebhook(body)], ["whatsapp", whatsapp],
   ];
   const needs: NeedsProfile[] = [];
   let stored = 0;
@@ -73,6 +76,15 @@ export async function handleMetaWebhook(req: Request, deps: WebhookDeps): Promis
         await deps.autoReply(g.accountExternalId, g.rows);
       } catch (e) {
         log.error("inbox: auto-reply failed", { error: (e as Error).message });
+      }
+    }
+  }
+  if (deps.familyReply) {
+    for (const g of whatsapp) {
+      try {
+        await deps.familyReply(g.accountExternalId, g.rows);
+      } catch (e) {
+        log.error("inbox: family reply failed", { error: (e as Error).message });
       }
     }
   }

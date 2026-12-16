@@ -142,6 +142,27 @@ describe("handleMetaWebhook: WhatsApp", () => {
     expect(autoReply).not.toHaveBeenCalled();
   });
 
+  it("hands each stored WhatsApp delivery to the current-families reply, after storing it", async () => {
+    const familyReply = vi.fn(async () => 0), d = deps({ familyReply });
+    await handleMetaWebhook(post(waBody), d);
+    expect(familyReply).toHaveBeenCalledWith("PN1", [expect.objectContaining({ mid: "wamid.1", contact_id: "919800000001" })]);
+    expect((d.ingest as ReturnType<typeof vi.fn>).mock.invocationCallOrder[0]).toBeLessThan(familyReply.mock.invocationCallOrder[0]);
+  });
+
+  it("never sends the family reply on Instagram, or when storing failed", async () => {
+    const familyReply = vi.fn(async () => 0);
+    await handleMetaWebhook(post(body), deps({ familyReply }));
+    await handleMetaWebhook(post(waBody), deps({ familyReply, ingest: vi.fn(async () => { throw new Error("db down"); }) }));
+    expect(familyReply).not.toHaveBeenCalled();
+  });
+
+  it("still answers 200 when the family reply itself breaks", async () => {
+    const d = deps({ familyReply: vi.fn(async () => { throw new Error("vault down"); }) });
+    const res = await handleMetaWebhook(post(waBody), d);
+    expect(res.status).toBe(200);
+    expect(d.logger!.error).toHaveBeenCalledWith("inbox: family reply failed", expect.anything());
+  });
+
   it("stores a WhatsApp Business app number's old chats (history) and phone-app replies (echoes) under its number", async () => {
     const value = (v: object) => ({ metadata: { phone_number_id: "PN3" }, ...v });
     const coexist = JSON.stringify({ object: "whatsapp_business_account", entry: [{ id: "WABA2", changes: [

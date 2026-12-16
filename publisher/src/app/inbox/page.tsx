@@ -4,6 +4,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { memberAccess } from "@/lib/supabase/access";
 import { Nav, PageHeader } from "@/components/Nav";
 import { AutoReplyBox } from "@/components/AutoReplyBox";
+import { FamilyNumbersBox } from "@/components/FamilyNumbersBox";
 import { WhatsAppConnectBox } from "@/components/WhatsAppConnectBox";
 import { attachmentLabel, contactLabel, LEAD_LABEL, MAX_REPLY, needsReply, type LeadStatus } from "@/lib/domain/inbox";
 import { pickInstagramAccount, type InstagramAccount } from "@/lib/domain/accounts";
@@ -45,12 +46,17 @@ export default async function InboxPage({ searchParams }: { searchParams: { acco
   const byAge = (list: InstagramAccount[]) => [...list].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const accounts = [...byAge(others), ...byAge(pages)];
   const account = accounts.find((a) => a.id === searchParams.account) ?? pickInstagramAccount(others, undefined) ?? accounts[0] ?? null;
-  const isInstagram = listed.find((a) => a.id === account?.id)?.platform === "instagram";
-  // RLS: owners only, for both. Fetched together (one round trip each).
-  const [{ data: autoReply }, { data }] = await Promise.all([
+  const platform = listed.find((a) => a.id === account?.id)?.platform;
+  const isInstagram = platform === "instagram", isWhatsApp = platform === "whatsapp";
+  // RLS: owners only, for all of these. Fetched together (one round trip each).
+  const [{ data: autoReply }, { data: familyReply }, { count: familyCount }, { data }] = await Promise.all([
     account && isInstagram
       ? supabase.from("auto_replies").select("enabled, body").eq("account_id", account.id).maybeSingle()
       : { data: null },
+    account && isWhatsApp
+      ? supabase.from("family_replies").select("enabled, body").eq("account_id", account.id).maybeSingle()
+      : { data: null },
+    isWhatsApp ? supabase.from("family_numbers").select("phone", { count: "exact", head: true }) : { count: 0 },
     account
       ? supabase.from("conversations")
         .select("id, account_id, channel, contact_id, contact_name, contact_username, status, source, last_message_at, last_incoming_at, last_outgoing_at, preview")
@@ -58,6 +64,11 @@ export default async function InboxPage({ searchParams }: { searchParams: { acco
       : { data: [] },
   ]);
   const all = (data ?? []) as Row[];
+  // Which of these chats are current families (WhatsApp only: the list holds WhatsApp numbers).
+  const { data: familyRows } = isWhatsApp && all.length
+    ? await supabase.from("family_numbers").select("phone").in("phone", all.map((r) => r.contact_id))
+    : { data: [] };
+  const families = new Set((familyRows ?? []).map((f) => f.phone as string));
   const rows = all.filter((r) => view === "all" || (view === "reply" ? needsReply(r) && r.status !== "not_lead" : ["interested", "booked", "bought"].includes(r.status)));
   const waiting = all.filter((r) => needsReply(r) && r.status !== "not_lead").length;
 
@@ -87,6 +98,10 @@ export default async function InboxPage({ searchParams }: { searchParams: { acco
 
         {account && isInstagram && (
           <AutoReplyBox key={account.id} accountId={account.id} enabled={autoReply?.enabled ?? false} text={autoReply?.body ?? ""} maxLength={MAX_REPLY} />
+        )}
+        {account && isWhatsApp && (
+          <FamilyNumbersBox key={account.id} accountId={account.id} count={familyCount ?? 0}
+            enabled={familyReply?.enabled ?? false} text={familyReply?.body ?? ""} maxLength={MAX_REPLY} />
         )}
 
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
@@ -121,6 +136,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { acco
                       <span className="font-medium">{name}</span>
                       {waitingOn && r.status !== "not_lead" && <span className="chip chip-warn">Needs reply</span>}
                       {r.status !== "new" && <span className={`chip ${r.status === "not_lead" ? "chip-muted" : "chip-accent"}`}>{LEAD_LABEL[r.status]}</span>}
+                      {families.has(r.contact_id) && <span className="chip chip-muted">Current family</span>}
                       {r.source === "ad" && <span className="chip chip-muted">From an ad</span>}
                       {r.source === "story" && <span className="chip chip-muted">Story reply</span>}
                       <span className="ml-auto text-xs text-muted tabular-nums">{WHEN.format(new Date(r.last_message_at))}</span>
