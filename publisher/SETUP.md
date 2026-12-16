@@ -312,6 +312,23 @@ database. This is GoPost serving, the other way round from step 13.
    Admissions AI's (`admissions-ai`) as `GOPOST_LEADS_SECRET`. Redeploy GoPost. Without it the feed answers 401 to everyone.
 4. Admissions AI's side (its import, schedule and first run) is in that repo.
 
+## 15. Current families from nda-tracker (owners only, ~5 min)
+
+Every current student's and parent's mobile in nda-tracker (Block / Quit / Inactive left out) joins Inbox → Current
+families every hour (migration 0042), so they get the families reply and never count as leads. nda-tracker serves them
+at `https://nda-tracker.vercel.app/api/quiz-import` (POST, `kind: "families"`) behind a shared secret: numbers only,
+marked student or parent; GoPost holds no key to nda-tracker's database. Numbers pasted in the Inbox stay a separate
+list: pasting replaces only those, the hourly read only nda-tracker's, and a read that brings no numbers keeps the list.
+
+1. `npm run db:migrate` (adds `family_syncs` and the `source` column).
+2. Make a secret: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`.
+3. Put it on nda-tracker's Vercel project (`nda-tracker`) as `GOPOST_FAMILIES_SECRET` (Production, Sensitive), and on
+   GoPost's (`lws-marketing-engine`) as `NDA_TRACKER_FAMILIES_SECRET`, plus `NDA_TRACKER_FAMILIES_SECRET` in
+   `.env.local`. Redeploy both. Without it nda-tracker answers 500 and GoPost skips the read.
+4. `npm run families:sync -- --org=lws-pune --dry-run` prints counts only (never numbers); then without `--dry-run` it
+   sets the sync up and fills the list. From then on it runs every hour at :15. If nda-tracker can't be read, the box
+   says so and keeps the last list.
+
 ## Adding another Facebook Page later
 
 The app is granted **current Pages only** (by choice, so a new Page never gets connected by

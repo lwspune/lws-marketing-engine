@@ -204,7 +204,8 @@ Human gate sits between drafting and publishing. Enforcement point for the no-sl
   that sends attendance (+91 76206 99213), which nobody reads. Owners keep a list of their numbers in the Inbox
   ("Current families", pasted, replaced whole); a listed number that writes in gets a fixed reply sending them to the
   office, at most once in 30 days and not while a person is chatting with them there, and is never a lead. First step
-  before automatic AI replies to enquiries (planned next; AI must never answer a current family).
+  before automatic AI replies to enquiries (planned next; AI must never answer a current family). From 2026-12-16 nda-tracker's
+  current students and parents join the list every hour on their own (0042); pasted numbers stay a separate list.
 
 ## File structure
 
@@ -400,7 +401,7 @@ nobody has replied yet; a failed send calls `release_auto_reply`. Owners set tex
 `replyToFamilies` (`src/lib/inbox/familyReply.ts`, shares `sendClaimedReplies` with the ad auto-reply) asks
 `claim_family_reply` for everyone who wrote in the last hour (so a history import can't set it off): on, listed, not
 sent in 30 days, and no person replied there in 30 days. `leads_to_check` skips listed numbers. Pasted lists are read by
-`parseFamilyList` (`src/lib/domain/families.ts`). DB tests can preview an unapplied migration:
+`parseFamilyList` (`src/lib/domain/families.ts`). **From nda-tracker (0042, founder 2026-12-16):** the hourly leads job (first, before the lead check) reads every current student's and parent's mobile from nda-tracker (`POST nda-tracker.vercel.app/api/quiz-import {kind:"families"}`, `NDA_TRACKER_FAMILIES_SECRET` here = `GOPOST_FAMILIES_SECRET` there; numbers only, current = its WhatsApp send gate) → `trackerFamilies` → `sync_family_numbers` (service role). `family_numbers.source` is `pasted` or `nda_tracker`, part of the key: pasting replaces only `pasted`, the sync only its own, a number may be on both (so never `.single()` a phone lookup); an empty read is refused and keeps the list; `family_syncs` holds last read, count and error, shown in the box (`familySyncStatus`). `npm run families:sync -- --org=lws-pune [--dry-run]` registers and runs it (SETUP.md step 15). First read (local, 2026-12-16): 229 current students → 379 numbers. DB tests can preview an unapplied migration:
 `PREVIEW_MIGRATION=supabase/migrations/<file>.sql npx vitest run tests/db/<one file>` (tests/helpers/testdb.ts).
 **Leads (0016, founder 2026-10-21):** one list at `/leads` (owners only): name, contact, course, date, source, with
 "Download for Excel" (`/leads/export`, CSV) and Edit / "Not a lead" (marks the chat `not_lead` so it never comes back).
