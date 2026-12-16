@@ -18,9 +18,9 @@ Replies in the language they wrote in; never discounts, selection or seats. Data
 families never answered (0041/0042), skip existing students' messages, a person's reply pauses it 7 days, at most 3 AI
 replies per chat a day, a daily cap per account; its first message says it is LWS Pune's automatic assistant. Two or
 three days of practice mode (writes what it would send, sends nothing) before going live. **Needs from the founder:**
-(1) `ANTHROPIC_API_KEY` in `publisher/.env.local` (then Vercel); it also switches on automatic WhatsApp lead sorting in
-the hourly job; (2) does anyone reply to +91 76206 99213 from WABridge's own screen? GoPost can't see those replies, so
-the AI could talk over staff.
+`ANTHROPIC_API_KEY` in `publisher/.env.local` (then Vercel); it also switches on automatic WhatsApp lead sorting in the
+hourly job. Nobody replies from WABridge's own screen (founder 2026-12-16), so every human reply on that number goes
+through GoPost and the "a person replied" pause can see it.
 
 ### ~~Meta app "API access blocked" (found 2026-10-17)~~ RESOLVED 2026-10-17 (founder cleared it in the developer dashboard; all 3 tokens valid again)
 Every call with the Meta app (`1475312887986856`, "Digital Marketing Automation") returns code 200
