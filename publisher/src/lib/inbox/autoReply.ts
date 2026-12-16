@@ -18,16 +18,25 @@ export interface AutoReplyDeps {
 
 /** Returns how many replies went out. */
 export async function autoReplyToAds(accountExternalId: string, rows: InboxRow[], deps: AutoReplyDeps): Promise<number> {
+  const now = deps.now ?? (() => new Date());
+  return sendClaimedReplies(accountExternalId, adStarts(rows, now()), deps, "auto-reply");
+}
+
+/**
+ * For each person, ask the database for a claim; send each claimed reply, record it in the Inbox, and give the claim
+ * back if the platform refuses. Shared by the ad auto-reply and the current-families reply (familyReply.ts).
+ */
+export async function sendClaimedReplies(accountExternalId: string, contactIds: string[], deps: AutoReplyDeps, what: string): Promise<number> {
   const log = deps.logger ?? console;
   const now = deps.now ?? (() => new Date());
   let sent = 0;
-  for (const contactId of adStarts(rows, now())) {
+  for (const contactId of contactIds) {
     for (const c of await deps.claim(accountExternalId, contactId)) {
       let mid: string;
       try {
         mid = await deps.send(c.accountId, contactId, c.body);
       } catch (e) {
-        log.error("inbox: auto-reply failed", { conversationId: c.conversationId, error: (e as Error).message });
+        log.error(`inbox: ${what} failed`, { conversationId: c.conversationId, error: (e as Error).message });
         await deps.release(c.conversationId);
         continue;
       }
@@ -38,8 +47,8 @@ export async function autoReplyToAds(accountExternalId: string, rows: InboxRow[]
           sent_at: now().toISOString(), source: "direct", ad_id: null, deleted: false,
         });
       } catch (e) {
-        // Sent already; Instagram's echo of it will be stored by the webhook.
-        log.error("inbox: storing an auto-reply failed", { conversationId: c.conversationId, error: (e as Error).message });
+        // Sent already; the platform's echo of it (where there is one) will be stored by the webhook.
+        log.error(`inbox: storing a ${what} failed`, { conversationId: c.conversationId, error: (e as Error).message });
       }
     }
   }
