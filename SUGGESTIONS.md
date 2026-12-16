@@ -9,7 +9,8 @@ A running list of actionable improvements and blockers. Strike through when done
 ### Automatic AI replies to WhatsApp enquiries: waiting for the Anthropic API key (logged 2026-12-16)
 Founder wants them fully automatic, on Claude Haiku (`claude-haiku-5-5`, founder 2026-12-16), +91 76206 99213 first.
 **Its job (founder 2026-12-16): take the enquiry, don't sell.** Ask four things: (1) name, (2) which class they study
-in, (3) where they are from, (4) which course they want; one or two at a time, skipping what the person already said.
+in, (3) where they are from, (4) which course they want. **One question per message**, like a person chatting
+(founder 2026-12-16): it may reword and reorder them to fit the conversation, and skips what the person already said.
 Answer simple questions (address, how to reach, what LWS teaches) only from an owner-edited fact sheet. Fees and
 timings: never quoted; it says the request is noted and a counsellor will call. Once the four answers are in (or fees /
 timings were asked), same line, the chat is marked for a call and the AI stays quiet. The answers go onto the lead
