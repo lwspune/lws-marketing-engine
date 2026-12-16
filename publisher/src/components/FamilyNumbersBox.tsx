@@ -17,7 +17,8 @@ export function FamilyNumbersBox({ accountId, count, enabled, text, maxLength }:
 }) {
   const replyId = useId(), listId = useId(), listHelp = useId();
   const [on, setOn] = useState(enabled);
-  const [draft, setDraft] = useState(text);
+  // Nothing saved yet: start from the example, so what the box shows is what gets saved.
+  const [draft, setDraft] = useState(text || EXAMPLE);
   const [saved, setSaved] = useState({ on: enabled, text });
   const [paste, setPaste] = useState("");
   const [replyMsg, setReplyMsg] = useState<Msg>(null);
@@ -60,7 +61,7 @@ export function FamilyNumbersBox({ accountId, count, enabled, text, maxLength }:
           <div className="space-y-1">
             <label htmlFor={replyId} className="label">Reply</label>
             <textarea id={replyId} className="field min-h-[88px] resize-y" maxLength={maxLength} required value={draft}
-              onChange={(e) => setDraft(e.target.value)} placeholder={EXAMPLE} />
+              onChange={(e) => setDraft(e.target.value)} />
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <button type="submit" className="btn btn-primary" disabled={pending || !changed || !draft.trim()}>{pending ? "Saving…" : "Save reply"}</button>
