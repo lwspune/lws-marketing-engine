@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { familyStarts, MAX_FAMILY_NOTE, parseFamilyList, toWhatsAppNumber } from "@/lib/domain/families";
+import { familyStarts, familySyncStatus, MAX_FAMILY_NOTE, parseFamilyList, toWhatsAppNumber, trackerFamilies } from "@/lib/domain/families";
 import type { InboxRow } from "@/lib/domain/inbox";
 
 // Current families (founder, 2026-12-16; migration 0041): students' and parents' numbers. When one of them messages
@@ -76,5 +76,54 @@ describe("familyStarts", () => {
       row({ sent_at: "2026-12-16T08:59:00Z" }),
       row({ sent_at: "2025-06-01T10:00:00Z" }),
     ], NOW)).toEqual([]);
+  });
+});
+
+// From nda-tracker (founder, 2026-12-16; migration 0042): its feed sends { phone, role } per current student and parent.
+describe("trackerFamilies", () => {
+  it("keeps each mobile once, noted student or parent, and counts what it had to skip", () => {
+    expect(trackerFamilies([
+      { phone: "919876500001", role: "student" },
+      { phone: "919876500002", role: "parent" },
+      { phone: "919876500002", role: "parent" },
+      { phone: "915876500003", role: "parent" },
+      { phone: "919876500004", role: "uncle" },
+      { phone: 919876500005, role: "student" },
+      null,
+    ])).toEqual({
+      rows: [
+        { phone: "919876500001", note: "student" },
+        { phone: "919876500002", note: "parent" },
+        { phone: "919876500004", note: null },
+      ],
+      skipped: 3,
+    });
+  });
+});
+
+describe("familySyncStatus", () => {
+  const now = new Date("2026-12-16T16:00:00Z");
+  const ok = { last_synced_at: "2026-12-16T15:15:00Z", last_count: 1234, last_error: null };
+
+  it("says nothing when the organisation doesn't sync from nda-tracker", () => {
+    expect(familySyncStatus(null, now)).toBeNull();
+  });
+
+  it("names how many numbers came and when, while the hourly read works", () => {
+    expect(familySyncStatus(ok, now)).toEqual({ ok: true, text: "1,234 numbers from nda-tracker (current students and parents), updated 16 Dec, 8:45 pm." });
+  });
+
+  it("warns when the last read failed, keeping the numbers it had", () => {
+    expect(familySyncStatus({ ...ok, last_error: "nda-tracker answered 500" }, now)).toEqual({
+      ok: false, text: "nda-tracker couldn't be read (nda-tracker answered 500). Its 1,234 numbers from 16 Dec, 8:45 pm are kept.",
+    });
+    expect(familySyncStatus({ last_synced_at: null, last_count: null, last_error: "boom" }, now)).toEqual({
+      ok: false, text: "nda-tracker couldn't be read (boom).",
+    });
+  });
+
+  it("warns when it hasn't read for over 3 hours, or not yet", () => {
+    expect(familySyncStatus({ ...ok, last_synced_at: "2026-12-16T12:00:00Z" }, now)).toEqual({ ok: false, text: "nda-tracker hasn't been read since 16 Dec, 5:30 pm." });
+    expect(familySyncStatus({ last_synced_at: null, last_count: null, last_error: null }, now)).toEqual({ ok: false, text: "nda-tracker hasn't been read yet." });
   });
 });
