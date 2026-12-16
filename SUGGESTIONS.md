@@ -221,6 +221,12 @@ skill point to the framework; the one-question rule is unchanged. First reel mad
 
 ## Backfill ledger
 
+### Leads that are really current families (logged 2026-12-16; not decided)
+From 0041 the hourly lead check skips numbers on the Inbox's "Current families" list, but leads made before the list
+existed stay (and may already be in Admissions AI or EIS). Once the list is in, a read-only count of `leads` whose
+`contact` is `'+' || phone` for a listed number says whether it matters. **Needs a 360 and the founder's OK** before
+removing any (`remove_lead` marks the chat Not a lead; Admissions AI keeps what it already received).
+
 ### Earlier @lws.pune 3D reels shown as a slab on the board (logged 2026-11-08; founder: "avoid showing rectangular land parcel")
 NDA Life #1 (campus) and NDA Life #2 (three roads) show the world as a rectangular slab on the cream board; Defence #3 is the
 first made without one (`World` in `src/Defence003.tsx`: ground and sea past the frame, haze). Both are posted; re-rendering

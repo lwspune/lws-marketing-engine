@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { canReply, checkAutoReplyText, LEAD_STATUSES, MAX_REPLY } from "@/lib/domain/inbox";
+import { MAX_FAMILY_NUMBERS, parseFamilyList } from "@/lib/domain/families";
 import { ingestRows } from "@/lib/inbox/store";
 import { connectBusinessAppNumber, type HistoryState } from "@/lib/inbox/connectWhatsApp";
 import { MetaApiError, metaConfigFromEnv } from "@/lib/platforms/meta";
@@ -76,6 +77,43 @@ export async function saveAutoReply(input: { accountId: string; enabled: boolean
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return fail("unauthorized", "Please sign in again.");
   const { error } = await supabase.rpc("set_auto_reply", { p_account: parsed.data.accountId, p_enabled: parsed.data.enabled, p_body: text.text });
+  if (error) return fromRpcError(error);
+  revalidatePath("/inbox");
+  return ok(null);
+}
+
+/**
+ * Replace the current-families list with the numbers pasted in (owners only; the database checks). Lines whose number
+ * can't be read are left out and sent back, so the owner can see them.
+ */
+export async function saveFamilyList(input: { text: string }): Promise<Result<{ saved: number; unreadable: string[]; repeats: number }>> {
+  const parsed = z.object({ text: z.string().max(400_000, "That list is too long to paste in one go.") }).safeParse(input);
+  if (!parsed.success) return fail("invalid_input", parsed.error.issues.map((i) => i.message).join("; "));
+  const list = parseFamilyList(parsed.data.text);
+  if (list.rows.length > MAX_FAMILY_NUMBERS) return fail("invalid_input", `A list can hold up to ${MAX_FAMILY_NUMBERS.toLocaleString("en-IN")} numbers.`);
+  const supabase = createSupabaseServerClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return fail("unauthorized", "Please sign in again.");
+  // RLS returns the user's own memberships; the database function checks ownership again.
+  const { data: owned } = await supabase.from("org_members").select("org_id").eq("user_id", user.id).eq("role", "owner");
+  if (!owned?.length) return fail("forbidden", "Only owners can change the list.");
+  if (owned.length > 1) return fail("invalid_input", "You own more than one organisation, so GoPost can't tell which list this is.");
+  const { data, error } = await supabase.rpc("set_family_numbers", { p_org: owned[0].org_id, p_rows: list.rows });
+  if (error) return fromRpcError(error);
+  revalidatePath("/inbox");
+  return ok({ saved: data as number, unreadable: list.unreadable, repeats: list.repeats });
+}
+
+/** Save one WhatsApp number's standard reply to current families and switch it on or off (owners only; the database checks). */
+export async function saveFamilyReply(input: { accountId: string; enabled: boolean; text: string }): Promise<Result<null>> {
+  const parsed = z.object({ accountId: z.string().uuid(), enabled: z.boolean(), text: z.string() }).safeParse(input);
+  if (!parsed.success) return fail("invalid_input", "Unknown account.");
+  const text = checkAutoReplyText(parsed.data.text);
+  if (!text.ok) return fail("invalid_input", text.message);
+  const supabase = createSupabaseServerClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return fail("unauthorized", "Please sign in again.");
+  const { error } = await supabase.rpc("set_family_reply", { p_account: parsed.data.accountId, p_enabled: parsed.data.enabled, p_body: text.text });
   if (error) return fromRpcError(error);
   revalidatePath("/inbox");
   return ok(null);

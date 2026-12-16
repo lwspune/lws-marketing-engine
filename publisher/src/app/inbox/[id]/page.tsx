@@ -18,13 +18,16 @@ export default async function ConversationPage({ params }: { params: { id: strin
   if (!/^[0-9a-f-]{36}$/i.test(params.id)) notFound();
   // RLS: only owners get the row back.
   const { data: c } = await supabase.from("conversations")
-    .select("id, account_id, channel, contact_id, contact_name, contact_username, status, source, last_incoming_at, first_message_at")
+    .select("id, account_id, channel, contact_id, contact_name, contact_username, status, source, last_incoming_at, first_message_at, family_replied_at")
     .eq("id", params.id).maybeSingle();
   if (!c) notFound();
-  const [{ data: msgs }, { data: account }] = await Promise.all([
+  const [{ data: msgs }, { data: account }, { data: family }] = await Promise.all([
     supabase.from("messages").select("id, direction, body, attachment, sent_at").eq("conversation_id", c.id)
       .order("sent_at", { ascending: false }).limit(200),
     supabase.from("connected_accounts").select("display_name").eq("id", c.account_id).maybeSingle(),
+    c.channel === "whatsapp"
+      ? supabase.from("family_numbers").select("note").eq("phone", c.contact_id).maybeSingle()
+      : { data: null },
   ]);
   const messages = [...(msgs ?? [])].reverse();
   const name = contactLabel(c);
@@ -41,6 +44,8 @@ export default async function ConversationPage({ params }: { params: { id: strin
             {c.contact_username && c.contact_name ? `@${c.contact_username} · ` : ""}
             {c.channel === "whatsapp" ? "WhatsApp " : c.channel === "facebook" ? "Facebook " : ""}{account?.display_name ?? "Instagram"}
             {c.source === "ad" ? " · started from an ad" : c.source === "story" ? " · started as a story reply" : ""}
+            {family && <> · Current family{family.note ? ` (${family.note})` : ""}</>}
+            {family && c.family_replied_at && <> · standard reply sent {WHEN.format(new Date(c.family_replied_at))}</>}
             {c.channel === "instagram" && c.contact_username && (
               <> · <a className="link" href={`https://www.instagram.com/${encodeURIComponent(c.contact_username)}/`} target="_blank" rel="noopener noreferrer"
                 aria-label={`Open ${name}'s Instagram profile`}>Profile</a></>
