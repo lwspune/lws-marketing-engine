@@ -6,6 +6,18 @@ A running list of actionable improvements and blockers. Strike through when done
 
 ## Blockers only the user can clear
 
+### Automatic AI replies to WhatsApp enquiries: waiting for the Anthropic API key (logged 2026-12-16)
+Founder wants them fully automatic, on Claude Haiku (`claude-haiku-5-5`, founder 2026-12-16). Plan agreed in chat
+2026-12-15: +91 76206 99213 first; GoPost's per-minute tick finds chats waiting for a reply and asks Haiku, which answers
+only from an owner-edited fact sheet (courses, fees, batches, address, the SPI mock test; never discounts, selection or
+seats), in the language they wrote in, or hands the chat to a person ("a counsellor will call you") and stays quiet
+until someone replies. Database gates: on/off per number, current families never answered (0041/0042 list), skip
+existing students' messages, a person's reply pauses it 7 days, at most 3 AI replies per chat a day, a daily cap per
+account; its first message says it is LWS Pune's automatic assistant. Two or three days of practice mode (writes what it
+would send, sends nothing) before going live. **Needs from the founder:** (1) `ANTHROPIC_API_KEY` in `publisher/.env.local`
+(then Vercel); note it also switches on automatic WhatsApp lead sorting in the hourly job; (2) does anyone reply to
++91 76206 99213 from WABridge's own screen? GoPost can't see those replies, so the AI could talk over staff.
+
 ### ~~Meta app "API access blocked" (found 2026-10-17)~~ RESOLVED 2026-10-17 (founder cleared it in the developer dashboard; all 3 tokens valid again)
 Every call with the Meta app (`1475312887986856`, "Digital Marketing Automation") returns code 200
 "API access blocked", even app-level calls, so it's an app restriction, not an expired token. Blocks:
