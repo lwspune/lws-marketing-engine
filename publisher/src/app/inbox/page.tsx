@@ -8,6 +8,7 @@ import { FamilyNumbersBox } from "@/components/FamilyNumbersBox";
 import { WhatsAppConnectBox } from "@/components/WhatsAppConnectBox";
 import { attachmentLabel, contactLabel, LEAD_LABEL, MAX_REPLY, needsReply, type LeadStatus } from "@/lib/domain/inbox";
 import { pickInstagramAccount, type InstagramAccount } from "@/lib/domain/accounts";
+import { familySyncStatus, type FamilySync } from "@/lib/domain/families";
 
 export const dynamic = "force-dynamic";
 
@@ -49,14 +50,18 @@ export default async function InboxPage({ searchParams }: { searchParams: { acco
   const platform = listed.find((a) => a.id === account?.id)?.platform;
   const isInstagram = platform === "instagram", isWhatsApp = platform === "whatsapp";
   // RLS: owners only, for all of these. Fetched together (one round trip each).
-  const [{ data: autoReply }, { data: familyReply }, { count: familyCount }, { data }] = await Promise.all([
+  const [{ data: autoReply }, { data: familyReply }, { count: pastedCount }, { data: familySync }, { data }] = await Promise.all([
     account && isInstagram
       ? supabase.from("auto_replies").select("enabled, body").eq("account_id", account.id).maybeSingle()
       : { data: null },
     account && isWhatsApp
       ? supabase.from("family_replies").select("enabled, body").eq("account_id", account.id).maybeSingle()
       : { data: null },
-    isWhatsApp ? supabase.from("family_numbers").select("phone", { count: "exact", head: true }) : { count: 0 },
+    isWhatsApp ? supabase.from("family_numbers").select("phone", { count: "exact", head: true }).eq("source", "pasted") : { count: 0 },
+    // nda-tracker's students and parents (0042): set up per organisation, refreshed hourly.
+    isWhatsApp
+      ? supabase.from("family_syncs").select("last_synced_at, last_count, last_error").eq("source", "nda_tracker").maybeSingle()
+      : { data: null },
     account
       ? supabase.from("conversations")
         .select("id, account_id, channel, contact_id, contact_name, contact_username, status, source, last_message_at, last_incoming_at, last_outgoing_at, preview")
@@ -100,7 +105,8 @@ export default async function InboxPage({ searchParams }: { searchParams: { acco
           <AutoReplyBox key={account.id} accountId={account.id} enabled={autoReply?.enabled ?? false} text={autoReply?.body ?? ""} maxLength={MAX_REPLY} />
         )}
         {account && isWhatsApp && (
-          <FamilyNumbersBox key={account.id} accountId={account.id} count={familyCount ?? 0}
+          <FamilyNumbersBox key={account.id} accountId={account.id} pasted={pastedCount ?? 0}
+            fromTracker={(familySync as FamilySync | null)?.last_count ?? 0} sync={familySyncStatus(familySync as FamilySync | null, new Date())}
             enabled={familyReply?.enabled ?? false} text={familyReply?.body ?? ""} maxLength={MAX_REPLY} />
         )}
 

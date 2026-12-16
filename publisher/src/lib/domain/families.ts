@@ -65,3 +65,41 @@ export function familyStarts(rows: InboxRow[], now: Date): string[] {
   }
   return [...out];
 }
+
+// From nda-tracker (founder, 2026-12-16; migration 0042). Its feed (`kind: 'families'`) sends { phone, role } for every
+// current student and parent; the hourly job replaces nda-tracker's part of the list with them. Pasted numbers are a
+// separate part of the list and stay as they are.
+
+/** nda-tracker's numbers → list rows noted "student" or "parent", each once; anything not an Indian mobile is skipped. */
+export function trackerFamilies(numbers: unknown[]): { rows: FamilyNumber[]; skipped: number } {
+  const rows: FamilyNumber[] = [], seen = new Set<string>();
+  let skipped = 0;
+  for (const n of numbers) {
+    const raw = n && typeof n === "object" ? (n as { phone?: unknown }).phone : undefined;
+    const phone = typeof raw === "string" ? toWhatsAppNumber(raw) : null;
+    if (!phone) { skipped++; continue; }
+    if (seen.has(phone)) continue;
+    seen.add(phone);
+    const role = (n as { role?: unknown }).role;
+    rows.push({ phone, note: role === "student" || role === "parent" ? role : null });
+  }
+  return { rows, skipped };
+}
+
+export interface FamilySync { last_synced_at: string | null; last_count: number | null; last_error: string | null }
+
+const SYNC_STALE_MS = 3 * 3_600_000;
+const SYNC_WHEN = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
+
+/** The Inbox box's line about nda-tracker's numbers (the job runs hourly at :15), or null when the org doesn't sync. */
+export function familySyncStatus(sync: FamilySync | null, now: Date): { ok: boolean; text: string } | null {
+  if (!sync) return null;
+  const when = sync.last_synced_at ? SYNC_WHEN.format(new Date(sync.last_synced_at)) : null;
+  const count = (sync.last_count ?? 0).toLocaleString("en-IN");
+  if (sync.last_error) {
+    return { ok: false, text: `nda-tracker couldn't be read (${sync.last_error}).${when ? ` Its ${count} numbers from ${when} are kept.` : ""}` };
+  }
+  if (!sync.last_synced_at) return { ok: false, text: "nda-tracker hasn't been read yet." };
+  if (now.getTime() - Date.parse(sync.last_synced_at) > SYNC_STALE_MS) return { ok: false, text: `nda-tracker hasn't been read since ${when}.` };
+  return { ok: true, text: `${count} numbers from nda-tracker (current students and parents), updated ${when}.` };
+}

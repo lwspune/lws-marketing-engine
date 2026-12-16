@@ -83,8 +83,8 @@ export async function saveAutoReply(input: { accountId: string; enabled: boolean
 }
 
 /**
- * Replace the current-families list with the numbers pasted in (owners only; the database checks). Lines whose number
- * can't be read are left out and sent back, so the owner can see them.
+ * Replace the pasted part of the current-families list (owners only; the database checks; nda-tracker's part, 0042,
+ * stays). Lines whose number can't be read are left out and sent back, so the owner can see them.
  */
 export async function saveFamilyList(input: { text: string }): Promise<Result<{ saved: number; unreadable: string[]; repeats: number }>> {
   const parsed = z.object({ text: z.string().max(400_000, "That list is too long to paste in one go.") }).safeParse(input);
