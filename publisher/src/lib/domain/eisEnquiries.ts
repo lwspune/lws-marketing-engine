@@ -7,6 +7,8 @@ import { isOwnNumber, mobilesIn } from "./leads";
 export interface EisEnquiry {
   enq_no: string; enq_date: string | null; mobile: string | null; guardian: string | null; course: string | null;
   status: string | null; followups: number | null; last_followup: string | null; remark: string | null; eis_source: string | null;
+  /** EIS's "Assign To" (migration 0043); left out when the export has no such column, so the stored one is kept. */
+  assigned_to?: string | null;
 }
 export interface EisFollowup { mobile: string; date: string; text: string; total: number | null }
 
@@ -58,6 +60,7 @@ export function enquiryRows(rows: Cells[]): { rows: EisEnquiry[]; skipped: numbe
   const col = columns(rows);
   if (col(rows[0], "Enq No.") === undefined) throw new Error('The sheet has no "Enq No." column: tick it in EIS\'s export box.');
   const out = new Map<string, EisEnquiry>();
+  const hasAssignee = col(rows[0], "Assign To") !== undefined;
   let skipped = 0;
   for (const r of rows) {
     const enqNo = text(col(r, "Enq No."));
@@ -73,6 +76,7 @@ export function enquiryRows(rows: Cells[]): { rows: EisEnquiry[]; skipped: numbe
       last_followup: comment(col(r, "Last Follow Up")),
       remark: capped(col(r, "Remark"), 2000),
       eis_source: capped(col(r, "Enquiry Source"), 100),
+      ...(hasAssignee ? { assigned_to: capped(col(r, "Assign To"), 100) } : {}),
     });
   }
   return { rows: [...out.values()], skipped };

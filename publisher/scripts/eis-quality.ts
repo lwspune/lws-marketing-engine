@@ -4,11 +4,15 @@
 //   npm run eis:quality -- --org=lws-pune --out=rows.json    # every lead with a recent EIS enquiry, for classifying
 //   npm run eis:quality -- --org=lws-pune --in=verdicts.json # store the verdicts ([{enq_no, verdict}]) on the enquiries
 //
+// --in also saves today's counts by source (lead_quality_snapshots, migration 0043), so GoPost's lead quality page can show
+// the change since the previous update.
+//
 // rows.json: [{lead_id, source, enq_no, enq_date, status, last, remark, verdict}] with no names or numbers; it is
 // classified locally by analytics/eis-quality/eis_quality.py (rules + decisions.json), which writes verdicts.json.
 import { readFileSync, writeFileSync } from "node:fs";
 import { qualitySince } from "../src/lib/domain/eisEnquiries";
 import { sourceLabel } from "../src/lib/domain/leads";
+import { qualityBySource, snapshotRows, type Verdict } from "../src/lib/domain/leadQuality";
 import { allRows } from "../src/lib/supabase/pages";
 import { admin, flags, need, run } from "./lib";
 
@@ -27,12 +31,15 @@ run(async () => {
   const { data: org } = await db.from("organizations").select("id").eq("slug", orgSlug).single();
   if (!org) throw new Error(`No organisation "${orgSlug}".`);
 
+  const since = qualitySince(new Date());
+  const recent = () => allRows<QualityRow>((from, to) =>
+    db.rpc("eis_quality_rows", { p_org: org.id, p_since: since }).order("lead_id").range(from, to));
+  const label = (r: QualityRow) => sourceLabel({ channel: r.channel, account: r.account, fromAd: r.from_ad, page: r.page });
+
   if (f.out) {
-    const since = qualitySince(new Date());
-    const rows = await allRows<QualityRow>((from, to) =>
-      db.rpc("eis_quality_rows", { p_org: org.id, p_since: since }).order("lead_id").range(from, to));
+    const rows = await recent();
     writeFileSync(f.out, JSON.stringify(rows.map((r) => ({
-      lead_id: r.lead_id, source: sourceLabel({ channel: r.channel, account: r.account, fromAd: r.from_ad, page: r.page }),
+      lead_id: r.lead_id, source: label(r),
       enq_no: r.enq_no, enq_date: r.enq_date, status: r.status ?? "", last: r.last_followup ?? "", remark: r.remark ?? "", verdict: r.verdict,
     }))));
     console.log(`${rows.length} leads with an EIS enquiry since ${since} → ${f.out} (${rows.filter((r) => !r.verdict).length} without a verdict yet).`);
@@ -48,4 +55,12 @@ run(async () => {
     set += data as number;
   }
   console.log(`✓ ${set} enquiries have their verdict stored.`);
+
+  // Today's counts (India date), from what is now stored: a second run the same day replaces them.
+  const lines = qualityBySource((await recent()).map((r) => ({ source: label(r), verdict: r.verdict as Verdict | null })));
+  if (!lines.length) return;
+  const today = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
+  const { error } = await db.rpc("save_lead_quality", { p_org: org.id, p_day: today, p_rows: snapshotRows(lines) });
+  if (error) throw new Error(`save_lead_quality: ${error.message}`);
+  console.log(`✓ ${today}'s quality by source saved (${lines.length - 1} sources) for the lead quality page.`);
 });
