@@ -43,6 +43,13 @@ describe("enquiryRows", () => {
     expect(r.map((x) => x.last_followup)).toEqual(["Parents visited. Will confirm in 2-3 days.", "Will visit (Saturday)", null]);
   });
 
+  it("keeps who the enquiry is assigned to (blank = nobody), and sends no assignee at all when the column wasn't exported", () => {
+    const [a, b] = enquiryRows([enquiry({ "Assign To": " Ms.  Asha Test " }), enquiry({ "Enq No.": "2", "Assign To": "" })]).rows;
+    expect(a.assigned_to).toBe("Ms. Asha Test");
+    expect(b.assigned_to).toBeNull();
+    expect("assigned_to" in enquiryRows([enquiry()]).rows[0]).toBe(false);
+  });
+
   it("finds the headers however they are spaced or cased", () => {
     const row = { "ENQ NO": "7", "enq date": "01/01/2026", "Mobile No.": "+91 98234 30051", "Guardian No": "9405432100" };
     expect(enquiryRows([row]).rows[0]).toMatchObject({ enq_no: "7", enq_date: "2026-01-01", mobile: "+919823430051", guardian: "+919405432100" });

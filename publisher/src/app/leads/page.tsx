@@ -80,6 +80,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: { page
 
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-muted">
+            <Link className="link mr-3" href="/leads/quality">Lead quality &rarr;</Link>
             {leadsWord(all)}
             {inEis > 0 && ` · ${COUNT.format(inEis)} more already in EIS, so not listed`}
           </p>

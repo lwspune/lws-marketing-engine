@@ -502,6 +502,13 @@ stored as the Follow-up List writes them. `npm run leads:eis -- --org=lws-pune -
 the table's numbers and saves them for Admissions AI. Lead quality counts only enquiries from the last 90 days: `npm run
 eis:quality -- --out=<file>` (each lead's latest enquiry, `eis_quality_rows`) → classified locally → `--in=<verdicts>`
 stores each verdict on its enquiry (`set_eis_verdicts`); a changed status, comment or remark clears it.
+**Lead quality page (0043, founder 2026-12-18):** `/leads/quality` (owners only, linked from Leads) shows quality by source
+(last 90 days, change in % genuine since the previous update), follow-up by the person each lead is assigned to in EIS
+(never called, waiting > 7 days in red, called with no answer; a chip per source) and new leads per week. It reads
+`lead_quality_view` and `lead_weeks` (security invoker: the owner-only RLS decides) and `lead_quality_snapshots`, which
+`eis:quality --in` fills with that day's counts. `eis_enquiries.assigned_to` is EIS's "Assign To" (tick it in the Enquiry
+List export; a file without the column keeps the stored names). Counting: `src/lib/domain/leadQuality.ts`, whose
+`sourceLine` must match `fam` in `analytics/eis-quality/eis_quality.py`, so chat and page agree.
 **Supabase refuses an UPDATE or DELETE without WHERE (pg_safeupdate, found 2026-12-08)**, even inside a function called
 through the API, while tests (direct connection) don't see it: 0035's follow-up import passed its tests and failed on its
 first real run (fixed in 0037). `tests/content/migrations.test.ts` checks every migration for it.
