@@ -513,6 +513,12 @@ in git; `staffAliases` in `src/lib/domain/eisEnquiries.ts`). When someone is ren
 `eis:quality --in` fills with that day's counts. `eis_enquiries.assigned_to` is EIS's "Assign To" (tick it in the Enquiry
 List export; a file without the column keeps the stored names). Counting: `src/lib/domain/leadQuality.ts`, whose
 `sourceLine` must match `fam` in `analytics/eis-quality/eis_quality.py`, so chat and page agree.
+**Next call (0044, founder 2026-12-19):** "Genuine leads: next call" on the same page puts every genuine lead in one place
+(closed by EIS status first: Not interested / Joined somewhere / Fake; then open ones by next call date against today in
+India: booked, today, passed, none) and lists, per person, the open genuine leads with no call coming (no NCD, or one that
+passed: logging a follow-up moves the NCD). `eis_enquiries.next_call_date` is EIS's "Next Call Date" (Enquiry List export
+column 15; a file without it keeps the stored dates, `next_call_known` tells an empty date from one never imported, a new
+date keeps the verdict). Counting: `genuineByNextCall` / `noCallByPerson` in `leadQuality.ts`.
 **Supabase refuses an UPDATE or DELETE without WHERE (pg_safeupdate, found 2026-12-08)**, even inside a function called
 through the API, while tests (direct connection) don't see it: 0035's follow-up import passed its tests and failed on its
 first real run (fixed in 0037). `tests/content/migrations.test.ts` checks every migration for it.
