@@ -50,6 +50,16 @@ describe("enquiryRows", () => {
     expect("assigned_to" in enquiryRows([enquiry()]).rows[0]).toBe(false);
   });
 
+  // Next call date (founder, 2026-12-19; migration 0044): what the page's "Genuine leads: next call" tables read.
+  it("keeps the next call date (blank or not a date = none), and sends none at all when the column wasn't exported", () => {
+    const [a, b, c] = enquiryRows([
+      enquiry({ "Next Call Date": "24/12/2026" }), enquiry({ "Enq No.": "2", "Next Call Date": "" }),
+      enquiry({ "Enq No.": "3", "Next Call Date": "N/A" }),
+    ]).rows;
+    expect([a.next_call_date, b.next_call_date, c.next_call_date]).toEqual(["2026-12-24", null, null]);
+    expect("next_call_date" in enquiryRows([enquiry()]).rows[0]).toBe(false);
+  });
+
   // A staff member renamed in EIS keeps the old spelling on records saved before the change (founder, 2026-12-19), so
   // one person showed as two in "follow-up by person". A local list of old → current names folds them together.
   it("writes a renamed staff member's current name, however EIS spaces, cases or titles the old one", () => {
