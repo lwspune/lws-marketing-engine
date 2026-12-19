@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  changeSince, followupByPerson, personName, qualityBySource, snapshotRows, sourceLine, weekStarts, weeklyBySource,
-  type DashboardRow,
+  changeSince, followupByPerson, genuineByNextCall, noCallByPerson, personName, qualityBySource, snapshotRows, sourceLine,
+  weekStarts, weeklyBySource, type DashboardRow,
 } from "@/lib/domain/leadQuality";
 
 // Lead quality page (founder, 2026-12-18; migration 0043): what "update leads" reports in chat, on a page owners can open
@@ -10,7 +10,7 @@ import {
 
 const row = (o: Partial<DashboardRow> = {}): DashboardRow => ({
   source: "Facebook LWS Pune", verdict: "genuine", assignedTo: "Ms. Asha Test", followups: 2, hasComment: true,
-  enqDate: "2026-12-10", ...o,
+  enqDate: "2026-12-10", status: "New", nextCall: null, nextCallKnown: true, ...o,
 });
 
 describe("sourceLine", () => {
@@ -122,6 +122,58 @@ describe("followupByPerson", () => {
 
   it("has no wait for someone with nobody uncalled", () => {
     expect(followupByPerson([row()], today)[0].oldestWaitDays).toBeNull();
+  });
+});
+
+// Next call (founder, 2026-12-19; migration 0044): genuine leads whose EIS enquiry has no next call date (NCD), or one
+// that passed with no follow-up since (logging a follow-up moves the NCD), are the ones slipping. Closed enquiries
+// (Not interested, Joined somewhere, Fake) need no call.
+describe("genuineByNextCall", () => {
+  const today = new Date("2026-12-19T06:00:00Z"); // 19 Dec in India
+
+  it("puts every genuine lead in one place: closed by status first, then by its next call date against today in India", () => {
+    expect(genuineByNextCall([
+      row({ nextCall: "2026-12-24" }), row({ nextCall: "2026-12-20" }),
+      row({ nextCall: "2026-12-19" }),
+      row({ nextCall: "2026-12-18" }),
+      row({ nextCall: null }), row({ nextCall: null, status: null }),
+      row({ status: "Not Interested" }), row({ status: "not interested", nextCall: "2026-12-30" }),
+      row({ status: "Joined Somewhere" }), row({ status: "Fake" }),
+      row({ nextCallKnown: false }),
+      row({ verdict: "unreachable" }), row({ verdict: null }),
+    ], today)).toEqual({
+      booked: 2, today: 1, passed: 1, noDate: 2, closedNotInterested: 2, closedJoined: 1, closedFake: 1, notImported: 1, total: 11,
+    });
+  });
+
+  it("uses India's date: 19:00 UTC on the 18th is already the 19th", () => {
+    expect(genuineByNextCall([row({ nextCall: "2026-12-18" })], new Date("2026-12-18T19:00:00Z"))).toMatchObject({ passed: 1, today: 0 });
+  });
+});
+
+describe("noCallByPerson", () => {
+  const today = new Date("2026-12-19T06:00:00Z");
+
+  it("counts each person's open genuine leads with no next call or one that passed, most first, with the oldest enquiry's age", () => {
+    const t = noCallByPerson([
+      row({ assignedTo: "Mr. Ravi Test", nextCall: null, enqDate: "2026-10-26" }),
+      row({ assignedTo: "Ms. Ravi Test", nextCall: "2026-12-16", enqDate: "2026-12-11" }),
+      row({ assignedTo: "Mr. Ravi Test", nextCall: null, enqDate: "2026-12-15" }),
+      row({ assignedTo: "Ms. Asha Test", nextCall: "2026-12-18", enqDate: "2026-12-08" }),
+      row({ assignedTo: null, nextCall: null, enqDate: "2026-12-19" }),
+      // not counted: a call booked or due today, closed, NCD not imported yet, or not genuine
+      row({ nextCall: "2026-12-19" }), row({ nextCall: "2026-12-22" }), row({ status: "Joined Somewhere" }),
+      row({ nextCallKnown: false }), row({ verdict: "unreachable" }),
+    ], today);
+    expect(t).toEqual([
+      { person: "Ravi Test", noCall: 3, noDate: 2, passed: 1, oldestEnquiryDays: 54 },
+      { person: "Asha Test", noCall: 1, noDate: 0, passed: 1, oldestEnquiryDays: 11 },
+      { person: "Not assigned yet", noCall: 1, noDate: 1, passed: 0, oldestEnquiryDays: 0 },
+    ]);
+  });
+
+  it("is empty when every open genuine lead has a call coming", () => {
+    expect(noCallByPerson([row({ nextCall: "2026-12-20" })], today)).toEqual([]);
   });
 });
 

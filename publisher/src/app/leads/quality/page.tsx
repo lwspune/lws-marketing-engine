@@ -5,7 +5,8 @@ import { memberAccess } from "@/lib/supabase/access";
 import { Nav, PageHeader } from "@/components/Nav";
 import { QUALITY_DAYS } from "@/lib/domain/eisEnquiries";
 import {
-  ALL_SOURCES, LATE_AFTER_DAYS, changeSince, followupByPerson, qualityBySource, weekStarts, weeklyBySource,
+  ALL_SOURCES, LATE_AFTER_DAYS, changeSince, followupByPerson, genuineByNextCall, noCallByPerson, qualityBySource, weekStarts,
+  weeklyBySource, type NextCallCounts,
 } from "@/lib/domain/leadQuality";
 import { loadDashboardRows, loadSnapshots, loadWeeks } from "./data";
 
@@ -24,6 +25,9 @@ const th = "px-3 py-2 text-left text-[11px] font-medium uppercase tracking-wider
 const thNum = `${th} text-right`;
 const td = "px-3 py-2";
 const tdNum = "px-3 py-2 text-right tabular-nums";
+// A five-column table that must fit a phone: narrower cell padding below the sm breakpoint.
+const tight = (c: string) => c.replace("px-3", "px-2 sm:px-3");
+const thTight = tight(th), thNumTight = tight(thNum), tdTight = tight(td), tdNumTight = tight(tdNum);
 
 function Change({ points, since }: { points: number | null | undefined; since: string | null }) {
   if (points === null || points === undefined || !since) return null;
@@ -36,6 +40,18 @@ function Change({ points, since }: { points: number | null | undefined; since: s
     </span>
   );
 }
+
+/** Table 1's lines: where each genuine lead's next call stands; `slipping` lines have no call coming. */
+const NEXT_CALL_LINES: { key: keyof NextCallCounts; label: string; slipping?: boolean; hideIfZero?: boolean }[] = [
+  { key: "booked", label: "Next call booked" },
+  { key: "today", label: "Next call today" },
+  { key: "passed", label: "Next call date passed", slipping: true },
+  { key: "noDate", label: "No next call date", slipping: true },
+  { key: "closedNotInterested", label: "Closed: Not interested" },
+  { key: "closedJoined", label: "Closed: Joined somewhere" },
+  { key: "closedFake", label: "Closed: Fake", hideIfZero: true },
+  { key: "notImported", label: "Next call date not imported yet", hideIfZero: true },
+];
 
 export default async function LeadQualityPage({ searchParams }: { searchParams: { source?: string | string[] } }) {
   const supabase = createSupabaseServerClient();
@@ -56,6 +72,9 @@ export default async function LeadQualityPage({ searchParams }: { searchParams: 
   const people = followupByPerson(rows, now, source || undefined);
   const perWeek = weeklyBySource(weekRows, weeks);
   const unjudged = quality.find((l) => l.source === ALL_SOURCES)?.unjudged ?? 0;
+  const nextCall = genuineByNextCall(rows, now);
+  const noCall = noCallByPerson(rows, now);
+  const ncdMissing = nextCall.total > 0 && nextCall.notImported === nextCall.total;
   const href = (s: string) => (s ? `/leads/quality?source=${encodeURIComponent(s)}#follow-up` : "/leads/quality#follow-up");
 
   return (
@@ -114,6 +133,92 @@ export default async function LeadQualityPage({ searchParams }: { searchParams: 
                   </tbody>
                 </table>
               </div>
+            </section>
+
+            <section id="next-call" aria-labelledby="next-call-title" className="card mb-8 scroll-mt-20 p-4 sm:p-6">
+              <h2 id="next-call-title" className="text-lg font-semibold tracking-tight">Genuine leads: next call</h2>
+              <p className="mt-1 text-xs text-muted">
+                The {n(nextCall.total)} genuine leads above, by the next call date (NCD) on their EIS enquiry. Logging a follow-up in EIS
+                moves the NCD, so a date that has passed means no follow-up since. Closed enquiries need no call.
+              </p>
+              {ncdMissing ? (
+                <p className="mt-4 text-sm text-muted">Next call dates arrive with the next lead update.</p>
+              ) : (
+                <>
+                  <div className="-mx-4 mt-4 overflow-x-auto sm:mx-0">
+                    <table className="w-full min-w-[300px] text-sm">
+                      <caption className="sr-only">Genuine leads by next call date</caption>
+                      <thead className="border-b border-line">
+                        <tr>
+                          <th scope="col" className={th}>Next call</th>
+                          <th scope="col" className={thNum}>Leads</th>
+                          <th scope="col" className={thNum}>% of genuine</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-line">
+                        {NEXT_CALL_LINES.filter((l) => !(l.hideIfZero && nextCall[l.key] === 0)).map((l) => {
+                          const v = nextCall[l.key];
+                          const alert = l.slipping && v > 0;
+                          return (
+                            <tr key={l.key}>
+                              <th scope="row" className={`${td} text-left font-normal ${alert ? "font-semibold text-danger" : ""}`}>{l.label}</th>
+                              <td className={`${tdNum} ${alert ? "font-semibold text-danger" : ""}`}>{n(v)}</td>
+                              <td className={tdNum}>{pct(nextCall.total ? Math.round((100 * v) / nextCall.total) : null)}</td>
+                            </tr>
+                          );
+                        })}
+                        <tr className="font-semibold">
+                          <th scope="row" className={`${td} text-left`}>Genuine leads</th>
+                          <td className={tdNum}>{n(nextCall.total)}</td>
+                          <td className={tdNum}>100%</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <h3 className="mt-6 text-sm font-semibold">No call coming, by person</h3>
+                  <p className="mt-1 text-xs text-muted">
+                    Open genuine leads with no next call date, or one that has passed, by who they are assigned to in EIS. Oldest =
+                    days since the oldest of them came in.
+                  </p>
+                  {noCall.length === 0 ? (
+                    <p className="mt-3 text-sm text-muted">Every open genuine lead has a call booked.</p>
+                  ) : (
+                    <div className="-mx-4 mt-3 overflow-x-auto sm:mx-0">
+                      <table className="w-full min-w-[340px] text-sm">
+                        <caption className="sr-only">Open genuine leads with no call coming, by person</caption>
+                        <thead className="border-b border-line">
+                          <tr>
+                            <th scope="col" className={thTight}>Assigned to</th>
+                            <th scope="col" className={thNumTight}>No call coming</th>
+                            <th scope="col" className={thNumTight}>No date</th>
+                            <th scope="col" className={thNumTight}>Date passed</th>
+                            <th scope="col" className={thNumTight}>Oldest</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-line">
+                          {noCall.map((p) => (
+                            <tr key={p.person}>
+                              <th scope="row" className={`${tdTight} text-left font-normal`}>{p.person}</th>
+                              <td className={`${tdNumTight} font-semibold text-danger`}>{n(p.noCall)}</td>
+                              <td className={tdNumTight}>{n(p.noDate)}</td>
+                              <td className={tdNumTight}>{n(p.passed)}</td>
+                              <td className={`${tdNumTight} sm:whitespace-nowrap`}>{p.oldestEnquiryDays === 1 ? "1 day" : `${p.oldestEnquiryDays} days`}</td>
+                            </tr>
+                          ))}
+                          <tr className="font-semibold">
+                            <th scope="row" className={`${tdTight} text-left`}>Everyone</th>
+                            <td className={tdNumTight}>{n(noCall.reduce((s, p) => s + p.noCall, 0))}</td>
+                            <td className={tdNumTight}>{n(noCall.reduce((s, p) => s + p.noDate, 0))}</td>
+                            <td className={tdNumTight}>{n(noCall.reduce((s, p) => s + p.passed, 0))}</td>
+                            <td className={tdNumTight} />
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </>
+              )}
             </section>
 
             <section id="follow-up" aria-labelledby="follow-up-title" className="card mb-8 scroll-mt-20 p-4 sm:p-6">

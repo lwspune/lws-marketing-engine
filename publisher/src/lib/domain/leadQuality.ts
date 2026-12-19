@@ -7,6 +7,9 @@ export type Verdict = "genuine" | "not_interested" | "spam" | "unreachable";
 /** One lead's latest EIS enquiry from the last 90 days (lead_quality_view), its source already as sourceLabel writes it. */
 export interface DashboardRow {
   source: string; verdict: Verdict | null; assignedTo: string | null; followups: number | null; hasComment: boolean; enqDate: string;
+  /** EIS's enquiry status ("New", "Not Interested", …) and next call date (migration 0044); `nextCallKnown` is false
+   * until an export with the Next Call Date column has been imported for that enquiry. */
+  status: string | null; nextCall: string | null; nextCallKnown: boolean;
 }
 
 export interface QualityCounts {
@@ -143,6 +146,59 @@ export function followupByPerson(rows: DashboardRow[], now: Date, line?: string)
     else if (r.verdict === "spam") p.spam++;
   }
   return [...people.values()].sort((a, b) => b.notReached - a.notReached || b.leads - a.leads || a.person.localeCompare(b.person));
+}
+
+// Next call (founder, 2026-12-19; migration 0044). A genuine lead whose open EIS enquiry has no next call date (NCD),
+// or one that has passed (logging a follow-up moves the NCD, so none was logged since), has no call coming.
+
+type Closed = "notInterested" | "joined" | "fake";
+const CLOSED: Record<string, Closed> = { "not interested": "notInterested", "joined somewhere": "joined", fake: "fake" };
+/** EIS's closed statuses need no call; anything else ("New", blank) is open. */
+const closedAs = (status: string | null): Closed | null => CLOSED[(status ?? "").trim().toLowerCase()] ?? null;
+
+export interface NextCallCounts {
+  booked: number; today: number; passed: number; noDate: number;
+  closedNotInterested: number; closedJoined: number; closedFake: number; notImported: number; total: number;
+}
+
+/** Every genuine lead in one place: closed by its EIS status first, then open ones by NCD against today in India. */
+export function genuineByNextCall(rows: DashboardRow[], now: Date): NextCallCounts {
+  const today = indiaDay(now);
+  const c: NextCallCounts = { booked: 0, today: 0, passed: 0, noDate: 0, closedNotInterested: 0, closedJoined: 0, closedFake: 0, notImported: 0, total: 0 };
+  for (const r of rows) {
+    if (r.verdict !== "genuine") continue;
+    c.total++;
+    const closed = closedAs(r.status);
+    if (closed === "notInterested") c.closedNotInterested++;
+    else if (closed === "joined") c.closedJoined++;
+    else if (closed === "fake") c.closedFake++;
+    else if (!r.nextCallKnown) c.notImported++;
+    else if (!r.nextCall) c.noDate++;
+    else if (r.nextCall < today) c.passed++;
+    else if (r.nextCall === today) c.today++;
+    else c.booked++;
+  }
+  return c;
+}
+
+export interface NoCallLine { person: string; noCall: number; noDate: number; passed: number; oldestEnquiryDays: number }
+
+/** Per person, the open genuine leads with no call coming (no NCD, or one that passed); most first. */
+export function noCallByPerson(rows: DashboardRow[], now: Date): NoCallLine[] {
+  const today = indiaDay(now);
+  const people = new Map<string, NoCallLine>();
+  for (const r of rows) {
+    if (r.verdict !== "genuine" || closedAs(r.status) || !r.nextCallKnown) continue;
+    const noDate = !r.nextCall;
+    if (!noDate && r.nextCall! >= today) continue;
+    const person = personName(r.assignedTo);
+    let p = people.get(person);
+    if (!p) { p = { person, noCall: 0, noDate: 0, passed: 0, oldestEnquiryDays: 0 }; people.set(person, p); }
+    p.noCall++;
+    if (noDate) p.noDate++; else p.passed++;
+    p.oldestEnquiryDays = Math.max(p.oldestEnquiryDays, daysBetween(r.enqDate, today));
+  }
+  return [...people.values()].sort((a, b) => b.noCall - a.noCall || a.person.localeCompare(b.person));
 }
 
 /** The Mondays (India time) that start the last `count` weeks, oldest first, this week included. */
