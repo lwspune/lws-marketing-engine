@@ -502,6 +502,10 @@ stored as the Follow-up List writes them. `npm run leads:eis -- --org=lws-pune -
 the table's numbers and saves them for Admissions AI. Lead quality counts only enquiries from the last 90 days: `npm run
 eis:quality -- --out=<file>` (each lead's latest enquiry, `eis_quality_rows`) → classified locally → `--in=<verdicts>`
 stores each verdict on its enquiry (`set_eis_verdicts`); a changed status, comment or remark clears it.
+**Renamed staff (founder 2026-12-19):** EIS keeps a staff member's old spelling on records saved before a name was
+corrected in HRM, so one person showed as two in "follow-up by person". `eis:import` stores the current name for every
+old one listed in `analytics/eis-quality/staff-aliases.json` (`{"old name": "current name"}`, local only: no staff names
+in git; `staffAliases` in `src/lib/domain/eisEnquiries.ts`). When someone is renamed in EIS, add the old name there.
 **Lead quality page (0043, founder 2026-12-18):** `/leads/quality` (owners only, linked from Leads) shows quality by source
 (last 90 days, change in % genuine since the previous update), follow-up by the person each lead is assigned to in EIS
 (never called, waiting > 7 days in red, called with no answer; a chip per source) and new leads per week. It reads

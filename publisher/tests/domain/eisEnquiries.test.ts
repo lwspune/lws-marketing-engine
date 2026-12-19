@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eisDate, enquiryRows, followupRows, qualitySince } from "@/lib/domain/eisEnquiries";
+import { eisDate, enquiryRows, followupRows, qualitySince, staffAliases } from "@/lib/domain/eisEnquiries";
 
 // EIS enquiries in GoPost (founder, 2026-12-08; migration 0035): EIS's Enquiry List and Follow-up List, exported to
 // Excel and read locally, become rows of eis_enquiries. These turn a sheet's cells (headers as EIS writes them, numbers
@@ -48,6 +48,34 @@ describe("enquiryRows", () => {
     expect(a.assigned_to).toBe("Ms. Asha Test");
     expect(b.assigned_to).toBeNull();
     expect("assigned_to" in enquiryRows([enquiry()]).rows[0]).toBe(false);
+  });
+
+  // A staff member renamed in EIS keeps the old spelling on records saved before the change (founder, 2026-12-19), so
+  // one person showed as two in "follow-up by person". A local list of old → current names folds them together.
+  it("writes a renamed staff member's current name, however EIS spaces, cases or titles the old one", () => {
+    const aliases = staffAliases({ "Mr. Ravi Tset": "Mr. Ravi Test" });
+    const r = enquiryRows([
+      enquiry({ "Assign To": "Mr. Ravi Tset" }),
+      enquiry({ "Enq No.": "2", "Assign To": "  ms.  RAVI   tset " }),
+      enquiry({ "Enq No.": "3", "Assign To": "Mr. Ravi Test" }),
+      enquiry({ "Enq No.": "4", "Assign To": "Ms. Asha Test" }),
+      enquiry({ "Enq No.": "5", "Assign To": "" }),
+    ], aliases).rows;
+    expect(r.map((x) => x.assigned_to)).toEqual(["Mr. Ravi Test", "Mr. Ravi Test", "Mr. Ravi Test", "Ms. Asha Test", null]);
+  });
+});
+
+describe("staffAliases", () => {
+  it("reads a list of old → current names, keyed without title, case or extra spaces", () => {
+    const a = staffAliases({ " Mr.  Ravi Tset ": "Mr. Ravi Test", "Asha Tst": " Ms. Asha Test " });
+    expect(a.get("ravi tset")).toBe("Mr. Ravi Test");
+    expect(a.get("asha tst")).toBe("Ms. Asha Test");
+    expect(staffAliases(undefined).size).toBe(0);
+  });
+  it("refuses anything that isn't a list of names to names", () => {
+    expect(() => staffAliases(["Mr. Ravi Tset"])).toThrow(/old name/);
+    expect(() => staffAliases({ "Mr. Ravi Tset": 3 })).toThrow(/old name/);
+    expect(() => staffAliases({ "Mr. Ravi Tset": " " })).toThrow(/old name/);
   });
 
   it("finds the headers however they are spaced or cased", () => {

@@ -54,13 +54,34 @@ function columns(rows: Cells[]) {
   };
 }
 
+/** A staff name as a lookup key: no title, case or extra spaces. */
+const staffKey = (name: string) =>
+  name.replace(/^\s*(mr|mrs|ms|miss|dr)\b\.?\s*/i, "").replace(/\s+/g, " ").trim().toLowerCase();
+
+/**
+ * Renamed staff (founder, 2026-12-19): EIS keeps the old spelling on records saved before a name was corrected, so one
+ * person showed as two. `{ "old name": "current name" }`, kept locally (staff names stay out of git) → key → current name.
+ */
+export function staffAliases(json: unknown): Map<string, string> {
+  const out = new Map<string, string>();
+  if (json === undefined || json === null) return out;
+  const bad = () => new Error('Staff aliases must be { "old name": "current name", … }.');
+  if (typeof json !== "object" || Array.isArray(json)) throw bad();
+  for (const [from, to] of Object.entries(json)) {
+    if (typeof to !== "string" || !to.trim() || !staffKey(from)) throw bad();
+    out.set(staffKey(from), to.replace(/\s+/g, " ").trim().slice(0, 100));
+  }
+  return out;
+}
+
 /** Enquiry List cells → enquiries, each enquiry number once (the first), rows without one skipped. */
-export function enquiryRows(rows: Cells[]): { rows: EisEnquiry[]; skipped: number } {
+export function enquiryRows(rows: Cells[], aliases: Map<string, string> = new Map()): { rows: EisEnquiry[]; skipped: number } {
   if (!rows.length) return { rows: [], skipped: 0 };
   const col = columns(rows);
   if (col(rows[0], "Enq No.") === undefined) throw new Error('The sheet has no "Enq No." column: tick it in EIS\'s export box.');
   const out = new Map<string, EisEnquiry>();
   const hasAssignee = col(rows[0], "Assign To") !== undefined;
+  const assignee = (v: unknown) => { const name = capped(v, 100); return name && (aliases.get(staffKey(name)) ?? name); };
   let skipped = 0;
   for (const r of rows) {
     const enqNo = text(col(r, "Enq No."));
@@ -76,7 +97,7 @@ export function enquiryRows(rows: Cells[]): { rows: EisEnquiry[]; skipped: numbe
       last_followup: comment(col(r, "Last Follow Up")),
       remark: capped(col(r, "Remark"), 2000),
       eis_source: capped(col(r, "Enquiry Source"), 100),
-      ...(hasAssignee ? { assigned_to: capped(col(r, "Assign To"), 100) } : {}),
+      ...(hasAssignee ? { assigned_to: assignee(col(r, "Assign To")) } : {}),
     });
   }
   return { rows: [...out.values()], skipped };

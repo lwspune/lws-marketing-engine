@@ -6,8 +6,12 @@
 // enq.json / fup.json: the rows of EIS's Enquiry List / Follow-up List Excel exports as [{header: cell, …}], made by
 // analytics/eis-quality/eis_quality.py's `convert` (local only). Enquiries go in first, so a follow-up finds an
 // enquiry added the same day. Either file may be left out. EIS is never changed.
-import { readFileSync } from "node:fs";
-import { enquiryRows, followupRows } from "../src/lib/domain/eisEnquiries";
+//
+// Renamed staff (founder, 2026-12-19): EIS keeps an old spelling on records saved before a name was corrected. List
+// { "old name": "current name" } in ../analytics/eis-quality/staff-aliases.json (local only, like the rest of
+// analytics/; another file with --aliases=…) and the current name is stored, so one person counts once.
+import { existsSync, readFileSync } from "node:fs";
+import { enquiryRows, followupRows, staffAliases } from "../src/lib/domain/eisEnquiries";
 import { admin, flags, need, run } from "./lib";
 
 const CHUNK = 1000;
@@ -44,7 +48,11 @@ run(async () => {
 
   const say = dry ? "Dry run, nothing written: " : "✓ ";
   if (f.enquiries) {
-    const { rows, skipped } = enquiryRows(cells(f.enquiries));
+    const aliasFile = f.aliases ?? "../analytics/eis-quality/staff-aliases.json";
+    if (f.aliases && !existsSync(aliasFile)) throw new Error(`No file ${aliasFile}.`);
+    const aliases = staffAliases(existsSync(aliasFile) ? JSON.parse(readFileSync(aliasFile, "utf8")) : undefined);
+    if (aliases.size) console.log(`Renamed staff: ${aliases.size} old name(s) stored under the current one.`);
+    const { rows, skipped } = enquiryRows(cells(f.enquiries), aliases);
     const result = await load("import_eis_enquiries", rows);
     console.log(`${say}enquiries ${rows.length} → ${result}${skipped ? ` (${skipped} rows without a new enquiry number skipped)` : ""}.`);
   }
