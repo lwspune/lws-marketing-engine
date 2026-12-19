@@ -25,6 +25,9 @@ const th = "px-3 py-2 text-left text-[11px] font-medium uppercase tracking-wider
 const thNum = `${th} text-right`;
 const td = "px-3 py-2";
 const tdNum = "px-3 py-2 text-right tabular-nums";
+// A five-column table that must fit a phone: narrower cell padding below the sm breakpoint.
+const tight = (c: string) => c.replace("px-3", "px-2 sm:px-3");
+const thTight = tight(th), thNumTight = tight(thNum), tdTight = tight(td), tdNumTight = tight(tdNum);
 
 function Change({ points, since }: { points: number | null | undefined; since: string | null }) {
   if (points === null || points === undefined || !since) return null;
@@ -143,7 +146,7 @@ export default async function LeadQualityPage({ searchParams }: { searchParams: 
               ) : (
                 <>
                   <div className="-mx-4 mt-4 overflow-x-auto sm:mx-0">
-                    <table className="w-full min-w-[420px] text-sm">
+                    <table className="w-full min-w-[300px] text-sm">
                       <caption className="sr-only">Genuine leads by next call date</caption>
                       <thead className="border-b border-line">
                         <tr>
@@ -175,40 +178,40 @@ export default async function LeadQualityPage({ searchParams }: { searchParams: 
 
                   <h3 className="mt-6 text-sm font-semibold">No call coming, by person</h3>
                   <p className="mt-1 text-xs text-muted">
-                    Open genuine leads with no next call date, or one that has passed, by who they are assigned to in EIS. Oldest enquiry =
+                    Open genuine leads with no next call date, or one that has passed, by who they are assigned to in EIS. Oldest =
                     days since the oldest of them came in.
                   </p>
                   {noCall.length === 0 ? (
                     <p className="mt-3 text-sm text-muted">Every open genuine lead has a call booked.</p>
                   ) : (
                     <div className="-mx-4 mt-3 overflow-x-auto sm:mx-0">
-                      <table className="w-full min-w-[560px] text-sm">
+                      <table className="w-full min-w-[340px] text-sm">
                         <caption className="sr-only">Open genuine leads with no call coming, by person</caption>
                         <thead className="border-b border-line">
                           <tr>
-                            <th scope="col" className={th}>Assigned to</th>
-                            <th scope="col" className={thNum}>No call coming</th>
-                            <th scope="col" className={thNum}>No next call date</th>
-                            <th scope="col" className={thNum}>Date passed</th>
-                            <th scope="col" className={thNum}>Oldest enquiry</th>
+                            <th scope="col" className={thTight}>Assigned to</th>
+                            <th scope="col" className={thNumTight}>No call coming</th>
+                            <th scope="col" className={thNumTight}>No date</th>
+                            <th scope="col" className={thNumTight}>Date passed</th>
+                            <th scope="col" className={thNumTight}>Oldest</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-line">
                           {noCall.map((p) => (
                             <tr key={p.person}>
-                              <th scope="row" className={`${td} text-left font-normal`}>{p.person}</th>
-                              <td className={`${tdNum} font-semibold text-danger`}>{n(p.noCall)}</td>
-                              <td className={tdNum}>{n(p.noDate)}</td>
-                              <td className={tdNum}>{n(p.passed)}</td>
-                              <td className={`${tdNum} whitespace-nowrap`}>{p.oldestEnquiryDays === 1 ? "1 day" : `${p.oldestEnquiryDays} days`}</td>
+                              <th scope="row" className={`${tdTight} text-left font-normal`}>{p.person}</th>
+                              <td className={`${tdNumTight} font-semibold text-danger`}>{n(p.noCall)}</td>
+                              <td className={tdNumTight}>{n(p.noDate)}</td>
+                              <td className={tdNumTight}>{n(p.passed)}</td>
+                              <td className={`${tdNumTight} sm:whitespace-nowrap`}>{p.oldestEnquiryDays === 1 ? "1 day" : `${p.oldestEnquiryDays} days`}</td>
                             </tr>
                           ))}
                           <tr className="font-semibold">
-                            <th scope="row" className={`${td} text-left`}>Everyone</th>
-                            <td className={tdNum}>{n(noCall.reduce((s, p) => s + p.noCall, 0))}</td>
-                            <td className={tdNum}>{n(noCall.reduce((s, p) => s + p.noDate, 0))}</td>
-                            <td className={tdNum}>{n(noCall.reduce((s, p) => s + p.passed, 0))}</td>
-                            <td className={tdNum} />
+                            <th scope="row" className={`${tdTight} text-left`}>Everyone</th>
+                            <td className={tdNumTight}>{n(noCall.reduce((s, p) => s + p.noCall, 0))}</td>
+                            <td className={tdNumTight}>{n(noCall.reduce((s, p) => s + p.noDate, 0))}</td>
+                            <td className={tdNumTight}>{n(noCall.reduce((s, p) => s + p.passed, 0))}</td>
+                            <td className={tdNumTight} />
                           </tr>
                         </tbody>
                       </table>
