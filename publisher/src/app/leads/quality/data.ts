@@ -10,6 +10,7 @@ type Db = ReturnType<typeof createSupabaseServerClient>;
 interface ViewRow {
   lead_id: string; channel: string; from_ad: boolean; page: string | null; account: string | null; enq_date: string;
   verdict: Verdict | null; assigned_to: string | null; followups: number | null; has_comment: boolean;
+  status: string | null; next_call_date: string | null; next_call_known: boolean;
 }
 interface WeekRow { week: string; channel: string; from_ad: boolean; page: string | null; account: string | null; leads: number }
 interface SnapshotRow { taken_on: string; source: string; leads: number; genuine: number; not_interested: number; spam: number; unreachable: number; unjudged: number }
@@ -23,6 +24,7 @@ export async function loadDashboardRows(supabase: Db, now: Date): Promise<Dashbo
     supabase.rpc("lead_quality_view", { p_since: qualitySince(now) }).order("lead_id").range(from, to));
   return rows.map((r) => ({
     source: label(r), verdict: r.verdict, assignedTo: r.assigned_to, followups: r.followups, hasComment: r.has_comment, enqDate: r.enq_date,
+    status: r.status, nextCall: r.next_call_date, nextCallKnown: r.next_call_known,
   }));
 }
 
