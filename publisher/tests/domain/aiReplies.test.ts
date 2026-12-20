@@ -148,6 +148,30 @@ describe("the check every reply passes before it can go out", () => {
     expect(checkReply("See https://example.com/fees", FACTS)).toEqual({ ok: false, why: "a link not in the fact sheet" });
   });
 
+  describe("the same time or number written another way (founder's fact sheet, 2026-12-20)", () => {
+    const SHEET = "Contact: 7020003600\nOffice hours: 8AM to 6PM";
+
+    it("a time from the sheet passes with or without a space, :00 or dots", () => {
+      for (const r of ["Open 8AM to 6PM.", "Open 8 AM to 6 PM.", "Open from 8:00 am to 6:00 pm.", "Open 8 a.m. to 6 p.m."]) {
+        expect(checkReply(r, SHEET), r).toEqual({ ok: true });
+      }
+    });
+
+    it("an Indian number from the sheet passes with or without +91 or 0, and the other way round", () => {
+      for (const r of ["Call 7020003600", "Call 70200 03600", "Call +91 70200 03600", "Call +917020003600", "Call 07020003600"]) {
+        expect(checkReply(r, SHEET), r).toEqual({ ok: true });
+      }
+      expect(checkReply("Call 7020003600", "Contact: +91 70200 03600")).toEqual({ ok: true });
+    });
+
+    it("another time or number is still stopped", () => {
+      expect(checkReply("Open 9 AM to 6 PM.", SHEET)).toEqual({ ok: false, why: "a time not in the fact sheet" });
+      expect(checkReply("Open 8:30 am", SHEET)).toEqual({ ok: false, why: "a time not in the fact sheet" });
+      expect(checkReply("Call +91 70200 03601", SHEET)).toEqual({ ok: false, why: "a number not in the fact sheet" });
+      expect(checkReply("Call +44 7020003600", SHEET)).toEqual({ ok: false, why: "a number not in the fact sheet" });
+    });
+  });
+
   it("stops empty and over-long replies", () => {
     expect(checkReply(" ", FACTS).ok).toBe(false);
     expect(checkReply("a ".repeat(400), FACTS)).toEqual({ ok: false, why: "too long" });

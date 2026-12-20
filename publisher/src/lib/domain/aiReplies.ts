@@ -132,8 +132,12 @@ export function parseAiTurn(raw: unknown): AiTurn | null {
 const MONEY = /₹|\brs\.?\s*\d|\brs\b|\brupees?\b|\binr\b|रुपय|रुपये|रु\.|discount|scholarship|guarantee|गारंटी|\d\s*%|percent/i;
 const TIME = /\b\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.)/gi;
 const LINK = /\bhttps?:\/\/\S+|\bwww\.\S+|\b[a-z0-9-]+\.(?:com|in|org|net)\b\S*/gi;
-// A number written with spaces or dashes ("+91 90000 00000") counts as one.
-const digitRuns = (s: string): string[] => [...s.matchAll(/\d(?:[\s-]?\d)*/g)].map((m) => m[0].replace(/\D/g, ""));
+// A number written with spaces or dashes ("+91 90000 00000") counts as one, and an Indian mobile is the same with or
+// without +91 or a leading 0 (founder's fact sheet, 2026-12-20).
+const indian = (n: string): string => (n.length === 12 && n.startsWith("91")) || (n.length === 11 && n.startsWith("0")) ? n.slice(-10) : n;
+const digitRuns = (s: string): string[] => [...s.matchAll(/\d(?:[\s-]?\d)*/g)].map((m) => indian(m[0].replace(/\D/g, "")));
+// "8AM", "8 am", "8:00 a.m." are one time; "8:30 am" is another.
+const sameTime = (t: string): string => t.toLowerCase().replace(/[\s.]/g, "").replace(/:00(?=[ap]m)/, "");
 
 /** The last check before a reply can go out. Anything with money, a time, a link or a number of 3+ digits that the fact
  *  sheet doesn't have is stopped, and the chat goes to a person. */
@@ -143,8 +147,9 @@ export function checkReply(reply: string, facts: string): { ok: true } | { ok: f
   if (r.length > AI_MAX_REPLY) return { ok: false, why: "too long" };
   if (MONEY.test(r)) return { ok: false, why: "money, a discount or a promise" };
   const lowerFacts = facts.toLowerCase();
+  const knownTimes = new Set((facts.match(TIME) ?? []).map(sameTime));
   for (const t of r.match(TIME) ?? []) {
-    if (!lowerFacts.includes(t.toLowerCase())) return { ok: false, why: "a time not in the fact sheet" };
+    if (!knownTimes.has(sameTime(t))) return { ok: false, why: "a time not in the fact sheet" };
   }
   for (const l of r.match(LINK) ?? []) {
     if (!lowerFacts.includes(l.toLowerCase().replace(/[.,!?)]+$/, ""))) return { ok: false, why: "a link not in the fact sheet" };
