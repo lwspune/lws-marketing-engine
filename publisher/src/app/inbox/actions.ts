@@ -7,6 +7,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { canReply, checkAutoReplyText, LEAD_STATUSES, MAX_REPLY } from "@/lib/domain/inbox";
 import { MAX_FAMILY_NUMBERS, parseFamilyList } from "@/lib/domain/families";
 import { AI_MAX_FACTS } from "@/lib/domain/aiReplies";
+import { CHAT_LABELS } from "@/lib/domain/chatLabels";
 import { ingestRows } from "@/lib/inbox/store";
 import { connectBusinessAppNumber, type HistoryState } from "@/lib/inbox/connectWhatsApp";
 import { MetaApiError, metaConfigFromEnv } from "@/lib/platforms/meta";
@@ -166,6 +167,20 @@ export async function setLeadStatus(input: { conversationId: string; status: str
   revalidatePath(`/inbox/${parsed.data.conversationId}`);
   revalidatePath("/inbox");
   revalidatePath("/insights");
+  return ok(null);
+}
+
+/** Put a chat under one Inbox label, or (null) hand it back to the rules (owners only; the database checks). */
+export async function setChatLabel(input: { conversationId: string; label: string | null }): Promise<Result<null>> {
+  const parsed = z.object({ conversationId: z.string().uuid(), label: z.enum(CHAT_LABELS).nullable() }).safeParse(input);
+  if (!parsed.success) return fail("invalid_input", "Unknown chat or label.");
+  const supabase = createSupabaseServerClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return fail("unauthorized", "Please sign in again.");
+  const { error } = await supabase.rpc("set_chat_label", { p_conversation: parsed.data.conversationId, p_label: parsed.data.label });
+  if (error) return fromRpcError(error);
+  revalidatePath(`/inbox/${parsed.data.conversationId}`);
+  revalidatePath("/inbox");
   return ok(null);
 }
 
