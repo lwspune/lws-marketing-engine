@@ -329,6 +329,30 @@ list: pasting replaces only those, the hourly read only nda-tracker's, and a rea
    sets the sync up and fills the list. From then on it runs every hour at :15. If nda-tracker can't be read, the box
    says so and keeps the last list.
 
+## 16. WhatsApp AI assistant (owners only, ~10 min)
+
+The assistant (migration 0045) answers new enquiries on a connected WhatsApp number with Claude Haiku 5.5. It asks one
+question per message (name, class, city, course), answers only from the owner's fact sheet, sends fees, timings and
+batch dates to "a counsellor will call", and hands anything else to a person. It never answers a current family, a
+chat a person has replied in, or a chat that began before it was switched on. A chat it has finished becomes a lead
+(channel `whatsapp`, with class, city and course). It costs well under ₹1 a chat (about $0.0004 a message on the try-out).
+
+1. `npm run db:migrate` (adds `ai_reply_settings`, `ai_turns`, the `ai_*` chat columns and the per-minute
+   `ai-replies-tick` job; nothing is sent until a number is switched on).
+2. Create a key at console.anthropic.com → API keys (its own key, so it can be revoked alone). Put it on GoPost's
+   Vercel project (`lws-marketing-engine`) → Settings → Environment Variables as `ANTHROPIC_API_KEY` (Production,
+   Sensitive), and in `.env.local`. Redeploy. Never paste it in a chat or a file in git. Until it is set the Inbox box
+   says "No Anthropic key on the server" and every chat goes to a person.
+3. `npm run ai:try` replays the made-up chats in `scripts/ai-try-chats.json` against Claude (nothing touches the
+   database or WhatsApp; ~$0.02) and writes a report with `--out=<file>`. Read it after any change to the prompt.
+4. Inbox → **AI assistant** box for the number: check the fact sheet (Live stays blocked while any `[ ]` line is
+   left), choose **Practice** and save. Practice writes what it would send on each chat page (dashed bubbles) and
+   sends nothing. After 2–3 days of reading those, choose **Live**.
+5. Optional: `LEADS_WHATSAPP_SCREENING=on` on Vercel also lets the hourly leads job sort WhatsApp chats with Claude
+   (the same key). Without it, that sorting stays in a Claude Code chat (`leads:screen`), as before.
+
+To stop it: choose **Off** in the box (at once, for every chat), or **Stop AI in this chat** on a chat page.
+
 ## Adding another Facebook Page later
 
 The app is granted **current Pages only** (by choice, so a new Page never gets connected by

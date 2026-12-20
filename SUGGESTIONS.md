@@ -6,22 +6,13 @@ A running list of actionable improvements and blockers. Strike through when done
 
 ## Blockers only the user can clear
 
-### Automatic AI replies to WhatsApp enquiries: waiting for the Anthropic API key (logged 2026-12-16)
-Founder wants them fully automatic, on Claude Haiku (`claude-haiku-5-5`, founder 2026-12-16), +91 76206 99213 first.
-**Its job (founder 2026-12-16): take the enquiry, don't sell.** Ask four things: (1) name, (2) which class they study
-in, (3) where they are from, (4) which course they want. **One question per message**, like a person chatting
-(founder 2026-12-16): it may reword and reorder them to fit the conversation, and skips what the person already said.
-Answer simple questions (address, how to reach, what LWS teaches) only from an owner-edited fact sheet. Fees and
-timings: never quoted; it says the request is noted and a counsellor will call. Once the four answers are in (or fees /
-timings were asked), same line, the chat is marked for a call and the AI stays quiet. The answers go onto the lead
-(name, `class_level`, city, course), so Admissions AI and the EIS import stop getting "City not known" / Unknown course.
-Replies in the language they wrote in; never discounts, selection or seats. Database gates: on/off per number, current
-families never answered (0041/0042), skip existing students' messages, a person's reply pauses it 7 days, at most 3 AI
-replies per chat a day, a daily cap per account; its first message says it is LWS Pune's automatic assistant. Two or
-three days of practice mode (writes what it would send, sends nothing) before going live. **Needs from the founder:**
-`ANTHROPIC_API_KEY` in `publisher/.env.local` (then Vercel); it also switches on automatic WhatsApp lead sorting in the
-hourly job. Nobody replies from WABridge's own screen (founder 2026-12-16), so every human reply on that number goes
-through GoPost and the "a person replied" pause can see it.
+### Automatic AI replies to WhatsApp enquiries: built (0045, 2026-12-20); Practice, then Live, need the founder
+Built on `feat/ai-replies` (spec: CLAUDE.md decision 2026-12-20; setup: `publisher/SETUP.md` step 16). Key saved in
+`publisher/.env.local` 2026-12-20. **Needs from the founder, in order:** (1) yes to merge, `db:migrate` 0045 and deploy;
+(2) `ANTHROPIC_API_KEY` on Vercel (Production, Sensitive); (3) fill in the fact sheet's `[ ]` lines (office number or
+landmark, office hours) and check the course lines; (4) Practice on +91 76206 99213, read 2–3 days of drafts on the chat
+pages; (5) Live. A person's reply now takes a chat over for good (not the 7-day pause first planned), at most 8 AI
+messages per chat a day. Try-out (`npm run ai:try`, 18 made-up chats): ~$0.0004 a message.
 
 ### ~~Meta app "API access blocked" (found 2026-10-17)~~ RESOLVED 2026-10-17 (founder cleared it in the developer dashboard; all 3 tokens valid again)
 Every call with the Meta app (`1475312887986856`, "Digital Marketing Automation") returns code 200
@@ -95,6 +86,10 @@ WhatsApp to +91 76206 99213 meanwhile: founder shares screenshots (2026-11-16). 
 "leave that for now".
 Parked meanwhile: Sound Mind `sm-007-30-second-reset` and `sm-008-the-last-one-to-eat` (overdue, taken back to Ready
 2026-11-16, founder: "park").
+
+### tests/db/familySync.test.ts: 3 tests read the whole live family_numbers table (found 2026-12-20)
+They count every row (375 real numbers since 0042's first sync), so they fail on the live database whatever the code
+does. Scope each count to the test org, as `tests/db/aiReplies.test.ts` does.
 
 ### tests/db/ads.test.ts: 5 tests fail because the test ad's dates have passed (found 2026-11-16)
 "This ad ends within a day": the fixture uses fixed dates. Make them relative to today.
