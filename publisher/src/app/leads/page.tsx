@@ -8,6 +8,7 @@ import { formatPhone, whatsappLink } from "@/lib/domain/leads";
 import { sheetWarning } from "@/lib/domain/leadSheets";
 import { pausedNotice } from "@/lib/domain/leadPause";
 import { LEADS_PER_PAGE, leadListQuery, leadPages, leadsHref } from "@/lib/domain/leadList";
+import { whatsappScreeningKey } from "@/lib/leads/screen";
 import { countLeads, eisCount, lastDownload, loadLeadPage } from "./data";
 
 export const dynamic = "force-dynamic";
@@ -36,7 +37,8 @@ export default async function LeadsPage({ searchParams }: { searchParams: { page
     search ? countLeads(supabase) : total,
     since ? countLeads(supabase, { since }) : null,
   ]);
-  const sortingWhatsApp = !!process.env.ANTHROPIC_API_KEY;
+  // The key alone is for the WhatsApp assistant (0045): sorting needs LEADS_WHATSAPP_SCREENING=on too.
+  const sortingWhatsApp = !!whatsappScreeningKey(process.env);
   // A paused source isn't read, so it never syncs: leave it out of the warnings (0034).
   const sheetProblem = sheetWarning((sheets ?? []).filter((s) => !s.paused_at), new Date());
   const feedProblem = sheetWarning((feeds ?? []).filter((f) => !f.paused_at).map((f) => ({ ...f, tab: f.page })), new Date());
@@ -74,7 +76,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: { page
 
         {!sortingWhatsApp && (
           <p role="status" className="card mb-4 p-4 text-sm text-warn">
-            WhatsApp chats aren&rsquo;t being sorted yet: the server has no Claude API key (ANTHROPIC_API_KEY). Instagram and Facebook leads still arrive.
+            WhatsApp chats aren&rsquo;t sorted automatically: they are sorted in the daily &ldquo;update leads&rdquo; in Claude Code (to sort them every hour instead, set LEADS_WHATSAPP_SCREENING=on). Instagram and Facebook leads still arrive.
           </p>
         )}
 
