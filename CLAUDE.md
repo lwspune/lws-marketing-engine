@@ -218,6 +218,10 @@ Human gate sits between drafting and publishing. Enforcement point for the no-sl
   always goes to Leads (a counsellor calls every lead), even when it asked something; Reply needed is for everyone else
   and for the AI's hand-overs that need a person. A WhatsApp alert to the founder for Reply needed is planned but parked
   (SUGGESTIONS.md).
+- **Daily call lists on WhatsApp (2026-12-20, founder).** After each "update leads", every counsellor gets their own
+  genuine leads, sent from the office number through WhatsApp Web rather than the API (no template approval, no
+  per-message cost, line breaks allowed): calls due on the day (today before 3 pm, tomorrow after), then those with no call
+  booked or a date that passed. Paused sources and App sign-ups are left out. Standing OK to send.
 
 ## File structure
 
@@ -550,6 +554,14 @@ India: booked, today, passed, none) and lists, per person, the open genuine lead
 passed: logging a follow-up moves the NCD). `eis_enquiries.next_call_date` is EIS's "Next Call Date" (Enquiry List export
 column 15; a file without it keeps the stored dates, `next_call_known` tells an empty date from one never imported, a new
 date keeps the verdict). Counting: `genuineByNextCall` / `noCallByPerson` in `leadQuality.ts`.
+**Call lists (0047, founder 2026-12-20):** the last step of every "update leads": `npm run leads:calls -- --org=lws-pune
+--out=<scratch>/calls.json` writes each counsellor's WhatsApp message (their open genuine leads: due on the day, then the
+oldest 10 with no NCD or one before the day) and the founder's summary, from `call_list_rows` (service role; names and
+numbers, which `lead_quality_view` leaves out). Before 3 pm IST the day is today, from 3 pm tomorrow (a lead still dated
+today is then missed); `--for=today|tomorrow` overrides. Leads on a paused feed's or sheet's quality line, and LWS Pune App
+sign-ups, are left out (`excludedLines`). Claude sends each from the office number in WhatsApp Web (`web.whatsapp.com/send?phone=…&text=…`,
+then Send; standing OK). Numbers: `analytics/eis-quality/staff-whatsapp.json` (`{"EIS Assign To name": "+91 …"}`, local
+only); someone missing is named in the summary and not sent. Rules: `src/lib/domain/callLists.ts`.
 **Supabase refuses an UPDATE or DELETE without WHERE (pg_safeupdate, found 2026-12-08)**, even inside a function called
 through the API, while tests (direct connection) don't see it: 0035's follow-up import passed its tests and failed on its
 first real run (fixed in 0037). `tests/content/migrations.test.ts` checks every migration for it.
