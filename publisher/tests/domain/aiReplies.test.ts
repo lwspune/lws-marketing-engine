@@ -119,12 +119,20 @@ describe("the check every reply passes before it can go out", () => {
   });
 });
 
-describe("the first message says it's an automatic assistant", () => {
+describe("the first message opens with a plain welcome (founder 2026-12-20)", () => {
   it("only the first", () => {
     expect(withIntro("Which course are you looking for?", 0)).toBe(`${INTRO}\n\nWhich course are you looking for?`);
     expect(withIntro("Which city are you from?", 2)).toBe("Which city are you from?");
-    expect(INTRO).toMatch(/LWS Pune/);
-    expect(INTRO).toMatch(/automatic assistant/i);
+    expect(INTRO).toBe("Welcome to LWS Pune.");
+  });
+});
+
+describe("the prompt", () => {
+  it("never lets it claim to be a person, and no longer mentions an automatic-assistant line", () => {
+    const p = aiPrompt({ facts: DEFAULT_FACTS, transcript: "Them: hi", fields: { name: null, classLevel: null, city: null, course: null }, turnsBefore: 0 }).system;
+    expect(p).toMatch(/Never claim to be a person/);
+    expect(p).not.toMatch(/automatic assistant is added/);
+    expect(p).toMatch(/Welcome to LWS Pune/);
   });
 });
 
