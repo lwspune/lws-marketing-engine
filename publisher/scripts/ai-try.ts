@@ -63,10 +63,10 @@ run(async () => {
           fields = mergeFields(fields, t.fields);
           if (t.action === "handover") {
             state = "handed_over";
-            lines.push(`_AI hands over: ${t.reason}_`, "");
+            lines.push(`_AI hands over (${t.label ?? "no label"}): ${t.reason}_`, "");
             if (t.reply) lines.push(`> Stopped, not sent: ${t.reply.replace(/\s+/g, " ")}`, "");
           } else if (t.action === "none") {
-            lines.push("_(AI: no reply needed)_", "");
+            lines.push(`_(AI: no reply needed${t.label ? `, label ${t.label}` : ""})_`, "");
           } else {
             state = state ?? "active";
             if (state === "active" && allKnown(fields)) state = "done";

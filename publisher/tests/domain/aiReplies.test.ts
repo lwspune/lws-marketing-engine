@@ -54,13 +54,48 @@ describe("the prompt", () => {
 describe("Claude's answer", () => {
   const ok = {
     action: "reply", reply: " Which class are you in? ", kind: "question", handover_reason: null, is_enquiry: true,
-    name: " Riya ", class_level: "12", city: null, course: "NDA",
+    label: null, name: " Riya ", class_level: "12", city: null, course: "NDA",
   };
 
   it("is read into a turn, trimmed", () => {
     expect(parseAiTurn(ok)).toEqual({
-      action: "reply", reply: "Which class are you in?", kind: "question", handoverReason: null, isEnquiry: true,
+      action: "reply", reply: "Which class are you in?", kind: "question", handoverReason: null, isEnquiry: true, label: null,
       fields: { name: "Riya", classLevel: "12", city: null, course: "NDA" },
+    });
+  });
+
+  describe("its Inbox label (founder 2026-12-20)", () => {
+    const handover = { ...ok, action: "handover", reply: "", handover_reason: "x", is_enquiry: false };
+
+    it("a hand-over keeps the label it gives: reply needed, spam or no reply needed", () => {
+      for (const label of ["reply_needed", "spam", "no_reply"]) expect(parseAiTurn({ ...handover, label })?.label).toBe(label);
+    });
+
+    it("a hand-over with no label, or an unknown one, needs a person", () => {
+      expect(parseAiTurn({ ...handover, label: null })?.label).toBe("reply_needed");
+      expect(parseAiTurn({ ...handover, label: "family" })?.label).toBe("reply_needed");
+    });
+
+    it("an enquiry is never spam or no reply needed: handed over, it needs a person", () => {
+      for (const label of ["spam", "no_reply"]) {
+        expect(parseAiTurn({ ...handover, is_enquiry: true, label })?.label).toBe("reply_needed");
+        expect(parseAiTurn({ ...ok, action: "none", reply: "", is_enquiry: true, label })?.label).toBeNull();
+      }
+    });
+
+    it("no reply to a message that isn't an enquiry: spam if it says so, otherwise no reply needed", () => {
+      const quiet = { ...ok, action: "none", reply: "", is_enquiry: false };
+      expect(parseAiTurn({ ...quiet, label: "spam" })?.label).toBe("spam");
+      expect(parseAiTurn({ ...quiet, label: null })?.label).toBe("no_reply");
+      expect(parseAiTurn({ ...quiet, label: "reply_needed" })?.label).toBe("no_reply");
+    });
+
+    it("a reply carries no label: the AI is answering", () => {
+      expect(parseAiTurn({ ...ok, label: "spam" })?.label).toBeNull();
+    });
+
+    it("the schema offers exactly these labels, or none", () => {
+      expect(AI_TURN_SCHEMA.properties.label.anyOf[0].enum).toEqual(["reply_needed", "spam", "no_reply"]);
     });
   });
 
@@ -133,6 +168,13 @@ describe("the prompt", () => {
     expect(p).toMatch(/Never claim to be a person/);
     expect(p).not.toMatch(/automatic assistant is added/);
     expect(p).toMatch(/Welcome to LWS Pune/);
+  });
+
+  it("explains the three hand-over labels, with vendors and sales as spam", () => {
+    const p = aiPrompt({ facts: DEFAULT_FACTS, transcript: "Them: hi", fields: { name: null, classLevel: null, city: null, course: null }, turnsBefore: 0 }).system;
+    expect(p).toMatch(/"reply_needed"/);
+    expect(p).toMatch(/"spam"[^\n]*vendor/i);
+    expect(p).toMatch(/"no_reply"[^\n]*job/i);
   });
 });
 

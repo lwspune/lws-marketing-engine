@@ -51,6 +51,9 @@ alter table public.conversations
   add column ai_city text check (ai_city is null or length(ai_city) between 1 and 80),
   add column ai_course text check (ai_course is null or length(ai_course) between 1 and 80),
   add column ai_enquiry boolean,
+  -- The AI's Inbox label (founder 2026-12-20, src/lib/domain/chatLabels.ts): who should act after a hand-over or a turn
+  -- it left unanswered. Null while it is answering. An owner's own label (0046) wins over it.
+  add column ai_label text check (ai_label in ('reply_needed', 'spam', 'no_reply')),
   add column ai_lead_at timestamptz,
   -- The last message a person (not GoPost itself) sent in the chat.
   add column last_person_reply_at timestamptz;
@@ -321,7 +324,7 @@ begin
 end $$;
 
 -- Save a turn. It may be sent only if the chat is still the one claimed and still the AI's, and the number is Live.
--- p_turn: {action: reply|handover|none, reply, kind, reason, is_enquiry, fields: {name, class_level, city, course},
+-- p_turn: {action: reply|handover|none, reply, kind, reason, is_enquiry, label, fields: {name, class_level, city, course},
 --          input_tokens, output_tokens, cost_usd}.
 create or replace function public.record_ai_turn(p_conversation uuid, p_claimed_at timestamptz, p_turn jsonb)
 returns table (turn_id uuid, send boolean)
@@ -335,6 +338,7 @@ declare
   v_class text := nullif(btrim(left(btrim(p_turn->'fields'->>'class_level'), 20)), '');
   v_city text := nullif(btrim(left(btrim(p_turn->'fields'->>'city'), 80)), '');
   v_course text := nullif(btrim(left(btrim(p_turn->'fields'->>'course'), 80)), '');
+  v_label text := case when p_turn->>'label' in ('reply_needed', 'spam', 'no_reply') then p_turn->>'label' end;
 begin
   if v_action is null or v_action not in ('reply', 'handover', 'none') then perform private.fail('invalid_input', 'Unknown action.'); end if;
   if v_kind is not null and v_kind not in ('question', 'answer', 'fees', 'closing', 'other') then v_kind := null; end if;
@@ -367,7 +371,9 @@ begin
       -- A message that came in while the AI was thinking has moved ai_due_at: leave it, so that message is answered too.
       ai_due_at = case when v_action = 'handover' or cv.ai_due_at = p_claimed_at + interval '5 minutes' then null else cv.ai_due_at end,
       ai_state = case when v_action = 'handover' then 'handed_over' else coalesce(cv.ai_state, 'active') end,
-      ai_handover_reason = case when v_action = 'handover' then coalesce(v_reason, 'Handed over by the AI') else cv.ai_handover_reason end
+      ai_handover_reason = case when v_action = 'handover' then coalesce(v_reason, 'Handed over by the AI') else cv.ai_handover_reason end,
+      -- A hand-over always has a label (needing a person when the AI gave none); a reply clears it.
+      ai_label = case when v_action = 'handover' then coalesce(v_label, 'reply_needed') when v_action = 'none' then v_label end
    where cv.id = c.id
   returning cv.* into c;
   if c.ai_state = 'active' and num_nonnulls(c.ai_name, c.ai_class, c.ai_city, c.ai_course) = 4 then

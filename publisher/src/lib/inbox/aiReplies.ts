@@ -1,6 +1,7 @@
 import {
   aiPrompt, aiTranscript, checkReply, costUsd, parseAiTurn, withIntro, type AiFields, type AiMessage, type AiUsage,
 } from "@/lib/domain/aiReplies";
+import type { AiLabel } from "@/lib/domain/chatLabels";
 import { AiDeclined } from "./aiClaude";
 
 // The AI replies job (migration 0045), kept free of Next and Supabase so it can be tested directly (like cron.ts).
@@ -19,6 +20,8 @@ export interface AiClaim {
 export interface TurnInput {
   action: "reply" | "handover" | "none"; reply: string; kind: string | null; reason: string | null;
   isEnquiry: boolean | null; fields: AiFields; usage: AiUsage | null; costUsd: number;
+  /** The Inbox label (chatLabels.ts). Every hand-over has one; a failure's is "reply_needed". */
+  label: AiLabel | null;
 }
 
 export interface AiRunDeps {
@@ -72,8 +75,10 @@ export async function runAiReplies(
 }
 
 /** A hand-over. `blocked` is a reply the safety check stopped: kept so the owner sees it, never sent. */
-const handover = (reason: string, fields: AiFields = EMPTY, usage: AiUsage | null = null, isEnquiry: boolean | null = null, blocked = ""): TurnInput => ({
-  action: "handover", reply: blocked, kind: null, reason, isEnquiry, fields, usage, costUsd: usage ? costUsd(usage) : 0,
+const handover = (
+  reason: string, fields: AiFields = EMPTY, usage: AiUsage | null = null, isEnquiry: boolean | null = null, blocked = "", label: AiLabel = "reply_needed",
+): TurnInput => ({
+  action: "handover", reply: blocked, kind: null, reason, isEnquiry, fields, usage, costUsd: usage ? costUsd(usage) : 0, label,
 });
 
 /** One turn: Claude's answer, read and checked. Never throws: a failure is a hand-over with its reason. */
@@ -90,13 +95,13 @@ async function decide(claim: AiClaim, deps: AiRunDeps, log: { error: (...a: unkn
   }
   const t = parseAiTurn(answer.raw);
   if (!t) return handover("Unreadable AI answer", EMPTY, answer.usage);
-  if (t.action === "handover") return handover(t.handoverReason ?? "The AI handed this chat over", t.fields, answer.usage, t.isEnquiry);
+  if (t.action === "handover") return handover(t.handoverReason ?? "The AI handed this chat over", t.fields, answer.usage, t.isEnquiry, "", t.label ?? "reply_needed");
   if (t.action === "reply") {
     const check = checkReply(t.reply, claim.facts);
     if (!check.ok) return handover(`Safety check: ${check.why}`, t.fields, answer.usage, t.isEnquiry, t.reply);
   }
   return {
     action: t.action, reply: t.action === "reply" ? withIntro(t.reply, claim.turnsBefore) : "", kind: t.kind, reason: null,
-    isEnquiry: t.isEnquiry, fields: t.fields, usage: answer.usage, costUsd: costUsd(answer.usage),
+    isEnquiry: t.isEnquiry, fields: t.fields, usage: answer.usage, costUsd: costUsd(answer.usage), label: t.label,
   };
 }

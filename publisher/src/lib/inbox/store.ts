@@ -133,7 +133,7 @@ export function aiReplyStore(db: SupabaseClient, cfg: MetaConfig, apiKey: string
       const { data, error } = await db.rpc("record_ai_turn", {
         p_conversation: claim.conversationId, p_claimed_at: claim.claimedAt,
         p_turn: {
-          action: t.action, reply: t.reply, kind: t.kind, reason: t.reason, is_enquiry: t.isEnquiry,
+          action: t.action, reply: t.reply, kind: t.kind, reason: t.reason, is_enquiry: t.isEnquiry, label: t.label,
           fields: { name: t.fields.name, class_level: t.fields.classLevel, city: t.fields.city, course: t.fields.course },
           input_tokens: t.usage?.input_tokens ?? 0, output_tokens: t.usage?.output_tokens ?? 0, cost_usd: t.costUsd,
         },

@@ -13,7 +13,7 @@ const claimOf = (over: Partial<AiClaim> = {}): AiClaim => ({
   mode: "live", facts: FACTS, fields: { name: null, classLevel: null, city: null, course: null }, turnsBefore: 0, ...over,
 });
 const answer = (over: object = {}) => ({
-  raw: { action: "reply", reply: "Which class are you in?", kind: "question", handover_reason: null, is_enquiry: true, name: "Riya", class_level: null, city: null, course: "NDA", ...over },
+  raw: { action: "reply", reply: "Which class are you in?", kind: "question", handover_reason: null, is_enquiry: true, label: null, name: "Riya", class_level: null, city: null, course: "NDA", ...over },
   usage: { input_tokens: 2000, output_tokens: 800 },
 });
 
@@ -44,7 +44,7 @@ describe("AI replies job", () => {
     expect(user).toContain("Them: Hi, NDA course details please");
     const text = `${INTRO}\n\nWhich class are you in?`;
     expect(d.commit).toHaveBeenCalledWith(claimOf(), {
-      action: "reply", reply: text, kind: "question", reason: null, isEnquiry: true,
+      action: "reply", reply: text, kind: "question", reason: null, isEnquiry: true, label: null,
       fields: { name: "Riya", classLevel: null, city: null, course: "NDA" },
       usage: { input_tokens: 2000, output_tokens: 800 }, costUsd: 0.0006,
     });
@@ -68,14 +68,22 @@ describe("AI replies job", () => {
   it("an acknowledgement needing no reply sends nothing", async () => {
     const d = deps({ ask: vi.fn(async () => answer({ action: "none", reply: "", kind: "other" })) });
     expect(await runAiReplies(d)).toMatchObject({ quiet: 1, replied: 0 });
-    expect(calls(d.commit)[0][1]).toMatchObject({ action: "none", reply: "" });
+    expect(calls(d.commit)[0][1]).toMatchObject({ action: "none", reply: "", label: null });
     expect(d.send).not.toHaveBeenCalled();
+  });
+
+  it("passes on the AI's label for a vendor (spam) and a job seeker (no reply needed)", async () => {
+    for (const label of ["spam", "no_reply"] as const) {
+      const d = deps({ ask: vi.fn(async () => answer({ action: "handover", reply: "", kind: "other", handover_reason: "Not an enquiry", is_enquiry: false, label })) });
+      await runAiReplies(d);
+      expect(calls(d.commit)[0][1]).toMatchObject({ action: "handover", label });
+    }
   });
 
   it("hands over when Claude says so, with its reason", async () => {
     const d = deps({ ask: vi.fn(async () => answer({ action: "handover", reply: "", kind: "other", handover_reason: "Existing student's parent", is_enquiry: false })) });
     expect(await runAiReplies(d)).toMatchObject({ handedOver: 1 });
-    expect(calls(d.commit)[0][1]).toMatchObject({ action: "handover", reason: "Existing student's parent", isEnquiry: false });
+    expect(calls(d.commit)[0][1]).toMatchObject({ action: "handover", reason: "Existing student's parent", isEnquiry: false, label: "reply_needed" });
     expect(d.send).not.toHaveBeenCalled();
   });
 
@@ -83,7 +91,7 @@ describe("AI replies job", () => {
     const d = deps({ ask: vi.fn(async () => answer({ reply: "The fee is ₹45,000.", kind: "fees", city: "Pune" })) });
     expect(await runAiReplies(d)).toMatchObject({ handedOver: 1, replied: 0 });
     expect(calls(d.commit)[0][1]).toMatchObject({
-      action: "handover", reply: "The fee is ₹45,000.", reason: "Safety check: money, a discount or a promise",
+      action: "handover", reply: "The fee is ₹45,000.", reason: "Safety check: money, a discount or a promise", label: "reply_needed",
       fields: { name: "Riya", classLevel: null, city: "Pune", course: "NDA" }, costUsd: 0.0006,
     });
     expect(d.send).not.toHaveBeenCalled();
@@ -97,7 +105,7 @@ describe("AI replies job", () => {
     ] as const) {
       const d = deps({ ask: ask as AiRunDeps["ask"] });
       expect(await runAiReplies(d)).toMatchObject({ handedOver: 1 });
-      expect(calls(d.commit)[0][1]).toMatchObject({ action: "handover", reply: "", reason });
+      expect(calls(d.commit)[0][1]).toMatchObject({ action: "handover", reply: "", reason, label: "reply_needed" });
       expect(d.send).not.toHaveBeenCalled();
     }
   });
@@ -105,7 +113,7 @@ describe("AI replies job", () => {
   it("without an API key on the server, every chat goes to a person", async () => {
     const d = deps({ ask: null });
     expect(await runAiReplies(d)).toMatchObject({ handedOver: 1 });
-    expect(calls(d.commit)[0][1]).toMatchObject({ action: "handover", reason: "No Anthropic key on the server", usage: null, costUsd: 0 });
+    expect(calls(d.commit)[0][1]).toMatchObject({ action: "handover", reason: "No Anthropic key on the server", usage: null, costUsd: 0, label: "reply_needed" });
   });
 
   it("a refused send is recorded and the chat goes to a person", async () => {

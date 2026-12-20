@@ -268,6 +268,27 @@ describe.skipIf(!TEST_DB_URL)("database: AI replies", () => {
     expect(await q("select outcome from public.ai_turns where org_id = $1", [f.org])).toEqual([{ outcome: "handed_over" }]);
   }));
 
+  it("saves the AI's Inbox label: a hand-over's own, needing a person when it gives none; a reply clears it", () => withTx(async (q) => {
+    await setup(q, { mode: "live" });
+    const vendor = "919800000771", unsure = "919800000772", quiet = "919800000773";
+    await record(q, await claimed(q, vendor), turn({ action: "handover", reply: "", reason: "Vendor", is_enquiry: false, label: "spam" }));
+    expect((await conv(q, vendor)).ai_label).toBe("spam");
+    await record(q, await claimed(q, unsure), turn({ action: "handover", reply: "", reason: "Not sure", is_enquiry: false }));
+    expect((await conv(q, unsure)).ai_label).toBe("reply_needed");
+    let c = await claimed(q, quiet);
+    await record(q, c, turn({ action: "none", reply: "", is_enquiry: false, label: "no_reply" }));
+    expect((await conv(q, quiet)).ai_label).toBe("no_reply");
+    await ingest(q, [row({ contact_id: quiet, mid: "wamid.quiet2", body: "Is there an NDA batch?" })]);
+    await asOwner(q);
+    await makeDue(q);
+    await asService(q);
+    [c] = await claim(q);
+    await record(q, c, turn());
+    expect((await conv(q, quiet)).ai_label).toBeNull();
+    await asOwner(q);
+    expect(await errorOf(q, "update public.conversations set ai_label = 'family' where id = $1", [c.conversation_id])).not.toBeNull();
+  }));
+
   it("a person's reply takes the chat over; the assistant's own messages don't", () => withTx(async (q) => {
     const f = await setup(q, { mode: "live" });
     await ingest(q, [row({ sent_at: minutesAgo(3) }), row({ direction: "out", body: "Which class are you in?", automated: true, sent_at: minutesAgo(2) })]);
