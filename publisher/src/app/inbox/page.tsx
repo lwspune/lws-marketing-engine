@@ -5,10 +5,13 @@ import { memberAccess } from "@/lib/supabase/access";
 import { Nav, PageHeader } from "@/components/Nav";
 import { AutoReplyBox } from "@/components/AutoReplyBox";
 import { FamilyNumbersBox } from "@/components/FamilyNumbersBox";
+import { AiAssistantBox } from "@/components/AiAssistantBox";
 import { WhatsAppConnectBox } from "@/components/WhatsAppConnectBox";
 import { attachmentLabel, contactLabel, LEAD_LABEL, MAX_REPLY, needsReply, type LeadStatus } from "@/lib/domain/inbox";
 import { pickInstagramAccount, type InstagramAccount } from "@/lib/domain/accounts";
 import { familySyncStatus, type FamilySync } from "@/lib/domain/families";
+import { aiToday, type AiMode, type AiTodayRow } from "@/lib/domain/aiReplies";
+import { leadDate } from "@/lib/domain/leads";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +25,17 @@ type ViewId = (typeof VIEWS)[number]["id"];
 interface Row {
   id: string; account_id: string; channel: string; contact_id: string; contact_name: string | null; contact_username: string | null; status: LeadStatus;
   source: string; last_message_at: string; last_incoming_at: string | null; last_outgoing_at: string | null; preview: string;
+  ai_state: AiState | null;
 }
+
+type AiState = "active" | "done" | "handed_over" | "stopped";
+/** The WhatsApp assistant's part in a chat (0045), as a chip in the list. */
+const AI_CHIP: Record<AiState, { label: string; cls: string }> = {
+  active: { label: "AI talking", cls: "chip-accent" },
+  done: { label: "AI done", cls: "chip-muted" },
+  handed_over: { label: "AI handed over", cls: "chip-warn" },
+  stopped: { label: "AI stopped", cls: "chip-muted" },
+};
 
 const WHEN = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
 const previewText = (p: string) => p.match(/^\[([a-z_]+)\]$/) ? attachmentLabel(p.slice(1, -1)) : p;
@@ -64,7 +77,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { acco
       : { data: null },
     account
       ? supabase.from("conversations")
-        .select("id, account_id, channel, contact_id, contact_name, contact_username, status, source, last_message_at, last_incoming_at, last_outgoing_at, preview")
+        .select("id, account_id, channel, contact_id, contact_name, contact_username, status, source, last_message_at, last_incoming_at, last_outgoing_at, preview, ai_state")
         .eq("account_id", account.id).order("last_message_at", { ascending: false }).limit(500)
       : { data: [] },
   ]);
@@ -74,6 +87,15 @@ export default async function InboxPage({ searchParams }: { searchParams: { acco
     ? await supabase.from("family_numbers").select("phone").in("phone", all.map((r) => r.contact_id))
     : { data: [] };
   const families = new Set((familyRows ?? []).map((f) => f.phone as string));
+  // The WhatsApp assistant (0045): its settings and what it did today (since midnight in India). Owners only (RLS).
+  const midnight = new Date(`${leadDate(new Date().toISOString())}T00:00:00+05:30`).toISOString();
+  const [{ data: aiSettings }, { data: aiTurns }, { count: aiLeads }] = account && isWhatsApp
+    ? await Promise.all([
+      supabase.from("ai_reply_settings").select("mode, facts, daily_cap").eq("account_id", account.id).maybeSingle(),
+      supabase.from("ai_turns").select("conversation_id, outcome, cost_usd").eq("account_id", account.id).gte("created_at", midnight).limit(5000),
+      supabase.from("conversations").select("id", { count: "exact", head: true }).eq("account_id", account.id).gte("ai_lead_at", midnight),
+    ])
+    : [{ data: null }, { data: [] }, { count: 0 }];
   const rows = all.filter((r) => view === "all" || (view === "reply" ? needsReply(r) && r.status !== "not_lead" : ["interested", "booked", "bought"].includes(r.status)));
   const waiting = all.filter((r) => needsReply(r) && r.status !== "not_lead").length;
 
@@ -109,6 +131,11 @@ export default async function InboxPage({ searchParams }: { searchParams: { acco
             fromTracker={(familySync as FamilySync | null)?.last_count ?? 0} sync={familySyncStatus(familySync as FamilySync | null, new Date())}
             enabled={familyReply?.enabled ?? false} text={familyReply?.body ?? ""} maxLength={MAX_REPLY} />
         )}
+        {account && isWhatsApp && (
+          <AiAssistantBox key={`ai-${account.id}`} accountId={account.id} mode={(aiSettings?.mode as AiMode | undefined) ?? "off"}
+            facts={aiSettings?.facts ?? ""} dailyCap={aiSettings?.daily_cap ?? 200} hasKey={Boolean(process.env.ANTHROPIC_API_KEY)}
+            today={aiToday((aiTurns ?? []) as AiTodayRow[], aiLeads ?? 0)} />
+        )}
 
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-muted">{waiting === 0 ? "Nobody is waiting for a reply." : `${waiting} waiting for a reply.`}</p>
@@ -143,6 +170,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { acco
                       {waitingOn && r.status !== "not_lead" && <span className="chip chip-warn">Needs reply</span>}
                       {r.status !== "new" && <span className={`chip ${r.status === "not_lead" ? "chip-muted" : "chip-accent"}`}>{LEAD_LABEL[r.status]}</span>}
                       {families.has(r.contact_id) && <span className="chip chip-muted">Current family</span>}
+                      {r.ai_state && <span className={`chip ${AI_CHIP[r.ai_state].cls}`}>{AI_CHIP[r.ai_state].label}</span>}
                       {r.source === "ad" && <span className="chip chip-muted">From an ad</span>}
                       {r.source === "story" && <span className="chip chip-muted">Story reply</span>}
                       <span className="ml-auto text-xs text-muted tabular-nums">{WHEN.format(new Date(r.last_message_at))}</span>
