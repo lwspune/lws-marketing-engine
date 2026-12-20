@@ -1,5 +1,7 @@
 import { attachmentLabel, redactForThemes } from "./inbox";
 import type { AiLabel } from "./chatLabels";
+// The fact sheet and modes live in aiFacts.ts, free of server-only imports, because the Inbox box (browser code) uses them.
+export { AI_MAX_FACTS, AI_MODES, DEFAULT_FACTS, factsReady, type AiMode } from "./aiFacts";
 
 // Automatic AI replies to WhatsApp enquiries (founder, 2026-12-16 → 2026-12-20; migration 0045). Claude Haiku 5.5 asks
 // the four questions (name, class, city, course) one message at a time, answers only from the owner's fact sheet, never
@@ -11,10 +13,7 @@ export const AI_MODEL = "claude-haiku-5-5";
 /** US dollars per million tokens, prompts up to 100K tokens (ours are ~2K). Cache writes 1.25×, cache reads 0.1×. */
 export const AI_PRICE = { input: 0.10, output: 0.50 };
 export const AI_MAX_REPLY = 600;
-export const AI_MAX_FACTS = 6000;
 
-export type AiMode = "off" | "practice" | "live";
-export const AI_MODES: AiMode[] = ["off", "practice", "live"];
 
 export interface AiFields { name: string | null; classLevel: string | null; city: string | null; course: string | null }
 export interface AiMessage { direction: "in" | "out"; body: string; sent_at: string; attachment?: string | null; automated?: boolean }
@@ -174,24 +173,6 @@ export function costUsd(u: AiUsage): number {
   const input = u.input_tokens + 1.25 * (u.cache_creation_input_tokens ?? 0) + 0.1 * (u.cache_read_input_tokens ?? 0);
   return Math.round(((input * AI_PRICE.input + u.output_tokens * AI_PRICE.output) / 1e6) * 1e6) / 1e6;
 }
-
-/** Live needs a fact sheet with every [ ] line filled in or deleted (the database checks the same). */
-export const factsReady = (facts: string): boolean => facts.trim().length > 0 && !/\[[^\]]*\]/.test(facts);
-
-/** The draft fact sheet shown until the owner saves one. Its [ ] lines must be dealt with before Live. No prices,
- *  fees, timings or dates: those are always the counsellor's. */
-export const DEFAULT_FACTS = `[Check every line below, correct it, then delete this line]
-Name: LWS Pune Defence Academy (LWS Pune)
-Address: Sagar Arcade, FC Road, Pune. [add the office number and a landmark]
-Office hours: [fill in, or delete this line]
-Courses:
-- NDA 2 Year + SSB: for students in Class 11 and 12 preparing for the NDA exam and the SSB interview.
-- NDA 1 Year: for students in Class 12 or who have passed Class 12.
-- NDA Foundation: for Class 10 students who want to start early for NDA.
-- SPI Crash Course and SPI mock tests: for the Services Preparatory Institute entrance.
-- CDS, AFCAT and CAPF: for graduates and final-year college students.
-PYQ Vault (www.pyqvault.com): our app with past NDA papers and solutions.
-Fees, class timings and batch dates: a counsellor shares these on a call.`;
 
 export interface AiTodayRow { conversation_id: string; outcome: string; cost_usd: number | string }
 
