@@ -213,8 +213,13 @@ connection stops. Needs WhatsApp Business app 2.24.17 or newer.
 2. App dashboard → **Facebook Login for Business → Settings**: switch on Client OAuth login, Web OAuth login,
    Enforce HTTPS, Embedded Browser OAuth Login, strict mode for redirect URIs and Login with the JavaScript SDK. Add
    `https://gopostapp.vercel.app/` to **Allowed domains** and **Valid OAuth redirect URIs**.
-3. **Facebook Login for Business → Configurations → Create** from the WhatsApp Embedded Signup template (token that
-   never expires). Copy its **configuration id** into Vercel as `META_WA_SIGNUP_CONFIG_ID` (Production) and redeploy.
+3. **Facebook Login for Business → Configurations → Create configuration** (not "Create from template": the only
+   WhatsApp template gives a 60-day token). Login variation **WhatsApp Embedded Signup** (offered only after App
+   Review), product **WhatsApp Cloud API** alone (untick "Marketing Messages API", which Meta ticks with it), token
+   expiration **Never**, permissions the two WhatsApp ones. None of these can be changed later. Put its
+   **configuration id** into Vercel as `META_WA_SIGNUP_CONFIG_ID` (Production), with `META_APP_ID` (the app id; the
+   connect box and the code swap both need it), and redeploy. (Done 2026-12-20: configuration "GoPost WhatsApp
+   Business app".)
 4. **WhatsApp → Configuration → Webhook fields**: subscribe **history**, **smb_message_echoes** and
    **account_update** (alongside **messages** from step 9). `smb_app_state_sync` (the phone's address book) is left
    off on purpose: GoPost doesn't need it. (Done 2026-10-19 through the API: `POST /{app-id}/subscriptions` with the
