@@ -30,6 +30,7 @@
     "leads:website": "tsx scripts/leads-website.ts",
     "leads:add": "tsx scripts/leads-add.ts",
     "leads:eis": "tsx scripts/leads-eis.ts",
+    "leads:calls": "tsx scripts/leads-calls.ts",
     "leads:to-eis": "tsx scripts/leads-to-eis.ts",
     "eis:import": "tsx scripts/eis-import.ts",
     "eis:quality": "tsx scripts/eis-quality.ts",

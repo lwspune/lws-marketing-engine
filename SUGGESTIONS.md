@@ -6,6 +6,16 @@ A running list of actionable improvements and blockers. Strike through when done
 
 ## Blockers only the user can clear
 
+### Call lists: Poonam Salve's WhatsApp number (logged 2026-12-20)
+`npm run leads:calls` (0047) sends each counsellor their calls; Poonam Salve has leads assigned in EIS but no number in
+`analytics/eis-quality/staff-whatsapp.json`, so hers stay in the founder's summary. Add her number there (as her EIS name,
+"Poonam Salve") to start sending hers.
+
+### familySync DB test reads the live list (found 2026-12-20; not a founder blocker, fix when next in that code)
+`tests/db/familySync.test.ts` fails 3 of 3: it expects only its own 2 numbers but sees the live `family_numbers`
+(375 from the hourly nda-tracker sync), since the test database is the live one. Make it look only at its fixture org's
+rows. Not caused by the call-list work; found while running the full suite.
+
 ### Automatic AI replies to WhatsApp enquiries: live code (0045 + Inbox labels 0046, 2026-12-20); Practice, then Live, need the founder
 Merged and deployed 2026-12-20 (spec: CLAUDE.md decisions 2026-12-20; setup: `publisher/SETUP.md` step 16). Key saved in
 `publisher/.env.local` 2026-12-20. **Needs from the founder, in order:** (1) ~~yes to merge, `db:migrate` 0045 + 0046 and deploy~~ done;
