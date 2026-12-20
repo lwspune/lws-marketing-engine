@@ -6,6 +6,8 @@ import { Nav } from "@/components/Nav";
 import { ReplyBox } from "@/components/ReplyBox";
 import { LeadStatusPicker } from "@/components/LeadStatusPicker";
 import { StopAiButton } from "@/components/StopAiButton";
+import { ChatLabelPicker } from "@/components/ChatLabelPicker";
+import { CHAT_LABEL_CHIP, CHAT_LABELS, chatLabel, tooLate, type LabelInput } from "@/lib/domain/chatLabels";
 import { attachmentLabel, canReply, contactLabel, LEAD_LABEL, LEAD_STATUSES, MAX_REPLY } from "@/lib/domain/inbox";
 
 export const dynamic = "force-dynamic";
@@ -30,10 +32,10 @@ export default async function ConversationPage({ params }: { params: { id: strin
   if (!/^[0-9a-f-]{36}$/i.test(params.id)) notFound();
   // RLS: only owners get the row back.
   const { data: c } = await supabase.from("conversations")
-    .select("id, account_id, channel, contact_id, contact_name, contact_username, status, source, last_incoming_at, first_message_at, family_replied_at, ai_state, ai_handover_reason, ai_name, ai_class, ai_city, ai_course")
+    .select("id, account_id, channel, contact_id, contact_name, contact_username, status, source, last_incoming_at, last_outgoing_at, preview, first_message_at, family_replied_at, ai_state, ai_handover_reason, ai_name, ai_class, ai_city, ai_course, ai_label, ai_enquiry, label")
     .eq("id", params.id).maybeSingle();
   if (!c) notFound();
-  const [{ data: msgs }, { data: account }, { data: family }, { data: turns }] = await Promise.all([
+  const [{ data: msgs }, { data: account }, { data: family }, { data: turns }, { data: ai }] = await Promise.all([
     supabase.from("messages").select("id, direction, body, attachment, sent_at, automated").eq("conversation_id", c.id)
       .order("sent_at", { ascending: false }).limit(200),
     supabase.from("connected_accounts").select("display_name").eq("id", c.account_id).maybeSingle(),
@@ -46,6 +48,7 @@ export default async function ConversationPage({ params }: { params: { id: strin
       ? supabase.from("ai_turns").select("id, created_at, outcome, reply, reason").eq("conversation_id", c.id)
         .in("outcome", ["draft", "handed_over", "failed"]).order("created_at", { ascending: false }).limit(100)
       : { data: [] },
+    c.channel === "whatsapp" ? supabase.from("ai_reply_settings").select("mode").eq("account_id", c.account_id).maybeSingle() : { data: null },
   ]);
   const items: Item[] = [
     ...(msgs ?? []).map((m): Item => ({
@@ -59,6 +62,10 @@ export default async function ConversationPage({ params }: { params: { id: strin
   ].sort((a, b) => a.at.localeCompare(b.at));
   const learnt = [c.ai_name, c.ai_class && `class ${c.ai_class}`, c.ai_city, c.ai_course].filter(Boolean).join(" · ");
   const name = contactLabel(c);
+  // Its Inbox label (0046): the owner's own, or worked out like the Inbox list does.
+  const now = new Date();
+  const label = chatLabel({ ...(c as unknown as LabelInput), isFamily: Boolean(family), aiLive: ai?.mode === "live" }, now);
+  const late = (label === "reply_needed" || label === "lead") && tooLate(c, now);
 
   return (
     <>
@@ -89,6 +96,15 @@ export default async function ConversationPage({ params }: { params: { id: strin
             {(c.ai_state === "active" || c.ai_state === "done") && <StopAiButton conversationId={c.id} />}
           </section>
         )}
+
+        <section aria-labelledby="label" className="mb-6 space-y-2">
+          <h2 id="label" className="label">Inbox label</h2>
+          <p className="text-sm text-muted">
+            Now: {CHAT_LABEL_CHIP[label]} ({c.label ? "chosen by an owner" : "automatic"}){late ? " · too late to reply in the app, call them instead" : ""}
+          </p>
+          <ChatLabelPicker conversationId={c.id} label={c.label}
+            options={CHAT_LABELS.map((l) => ({ value: l, label: CHAT_LABEL_CHIP[l] }))} />
+        </section>
 
         <section aria-labelledby="lead" className="mb-6 space-y-2">
           <h2 id="lead" className="label">How far did this chat get?</h2>
