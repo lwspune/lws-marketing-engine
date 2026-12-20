@@ -111,7 +111,7 @@ export interface PersonLine {
 
 const DAY_MS = 86_400_000;
 /** Today's date in India, "yyyy-mm-dd". */
-const indiaDay = (now: Date) => new Date(now.getTime() + 5.5 * 3600_000).toISOString().slice(0, 10);
+export const indiaDay = (now: Date) => new Date(now.getTime() + 5.5 * 3600_000).toISOString().slice(0, 10);
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
 
 /** A lead waiting more than this many days for a first call is late. */
@@ -154,7 +154,7 @@ export function followupByPerson(rows: DashboardRow[], now: Date, line?: string)
 type Closed = "notInterested" | "joined" | "fake";
 const CLOSED: Record<string, Closed> = { "not interested": "notInterested", "joined somewhere": "joined", fake: "fake" };
 /** EIS's closed statuses need no call; anything else ("New", blank) is open. */
-const closedAs = (status: string | null): Closed | null => CLOSED[(status ?? "").trim().toLowerCase()] ?? null;
+export const closedAs = (status: string | null): Closed | null => CLOSED[(status ?? "").trim().toLowerCase()] ?? null;
 
 export interface NextCallCounts {
   booked: number; today: number; passed: number; noDate: number;
