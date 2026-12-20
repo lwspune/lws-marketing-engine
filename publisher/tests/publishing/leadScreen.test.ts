@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { screenLeads, type Candidate, type LeadCheck, type ScreenDeps } from "@/lib/leads/screen";
+import { screenLeads, whatsappScreeningKey, type Candidate, type LeadCheck, type ScreenDeps } from "@/lib/leads/screen";
 import type { ChatMessage } from "@/lib/domain/leads";
 
 // The hourly leads job (migration 0016): Instagram chats where the person shared a contact become leads straight away;
@@ -134,5 +134,16 @@ describe("screenLeads: WhatsApp", () => {
     const { d } = deps({}, { ask });
     expect((await screenLeads(d)).whatsapp).toEqual({ checked: 0, leads: 0 });
     expect(ask).not.toHaveBeenCalled();
+  });
+});
+
+describe("the hourly WhatsApp lead sorting has its own switch", () => {
+  // The Anthropic key goes on the server for the WhatsApp assistant (0045). Sorting every WhatsApp chat with Claude each
+  // hour is a separate decision, so the key alone doesn't start it.
+  it("runs only with the key AND LEADS_WHATSAPP_SCREENING=on", () => {
+    expect(whatsappScreeningKey({ ANTHROPIC_API_KEY: "sk-test" })).toBeUndefined();
+    expect(whatsappScreeningKey({ ANTHROPIC_API_KEY: "sk-test", LEADS_WHATSAPP_SCREENING: "yes" })).toBeUndefined();
+    expect(whatsappScreeningKey({ LEADS_WHATSAPP_SCREENING: "on" })).toBeUndefined();
+    expect(whatsappScreeningKey({ ANTHROPIC_API_KEY: "sk-test", LEADS_WHATSAPP_SCREENING: "on" })).toBe("sk-test");
   });
 });

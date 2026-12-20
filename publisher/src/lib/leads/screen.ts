@@ -27,6 +27,12 @@ export interface ScreenDeps {
 export type WhatsAppResult = { checked: number; leads: number } | { skipped: "no_key" } | { error: string };
 export interface ScreenResult { instagram: { checked: number; leads: number }; facebook: { checked: number; leads: number }; whatsapp: WhatsAppResult }
 
+/** The key for the hourly WhatsApp lead sorting, or undefined. The Anthropic key is on the server for the WhatsApp
+ *  assistant (0045); sorting every WhatsApp chat with Claude each hour is a separate choice, switched on with
+ *  LEADS_WHATSAPP_SCREENING=on. */
+export const whatsappScreeningKey = (env: Record<string, string | undefined>): string | undefined =>
+  env.LEADS_WHATSAPP_SCREENING === "on" && env.ANTHROPIC_API_KEY ? env.ANTHROPIC_API_KEY : undefined;
+
 // One Claude call per run keeps the job well inside Vercel's 60 s; the backfill script loops until nothing is left.
 export const LIMITS = { instagram: 200, facebook: 200, whatsapp: 15 };
 

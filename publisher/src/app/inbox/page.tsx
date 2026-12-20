@@ -5,24 +5,38 @@ import { memberAccess } from "@/lib/supabase/access";
 import { Nav, PageHeader } from "@/components/Nav";
 import { AutoReplyBox } from "@/components/AutoReplyBox";
 import { FamilyNumbersBox } from "@/components/FamilyNumbersBox";
+import { AiAssistantBox } from "@/components/AiAssistantBox";
 import { WhatsAppConnectBox } from "@/components/WhatsAppConnectBox";
-import { attachmentLabel, contactLabel, LEAD_LABEL, MAX_REPLY, needsReply, type LeadStatus } from "@/lib/domain/inbox";
+import { attachmentLabel, contactLabel, LEAD_LABEL, MAX_REPLY, type LeadStatus } from "@/lib/domain/inbox";
+import { CHAT_LABEL_CHIP, CHAT_LABEL_NAME, CHAT_LABELS, chatLabel, labelCounts, tooLate, type AiLabel, type ChatLabel } from "@/lib/domain/chatLabels";
 import { pickInstagramAccount, type InstagramAccount } from "@/lib/domain/accounts";
 import { familySyncStatus, type FamilySync } from "@/lib/domain/families";
+import { aiToday, type AiMode, type AiTodayRow } from "@/lib/domain/aiReplies";
+import { leadDate } from "@/lib/domain/leads";
 
 export const dynamic = "force-dynamic";
 
-const VIEWS = [
-  { id: "reply", label: "Needs reply" },
-  { id: "leads", label: "Leads" },
-  { id: "all", label: "All" },
-] as const;
-type ViewId = (typeof VIEWS)[number]["id"];
+// One tab per Inbox label (founder 2026-12-20; src/lib/domain/chatLabels.ts), then All.
+type ViewId = ChatLabel | "all";
+const VIEWS: { id: ViewId; label: string }[] = [...CHAT_LABELS.map((l) => ({ id: l, label: CHAT_LABEL_NAME[l] })), { id: "all", label: "All" }];
+// Links saved before the labels.
+const OLD_VIEWS: Record<string, ViewId> = { reply: "reply_needed", leads: "lead" };
+const LABEL_CHIP_CLS: Record<ChatLabel, string> = { reply_needed: "chip-warn", lead: "chip-accent", family: "chip-muted", spam: "chip-muted", no_reply: "chip-muted" };
 
 interface Row {
   id: string; account_id: string; channel: string; contact_id: string; contact_name: string | null; contact_username: string | null; status: LeadStatus;
   source: string; last_message_at: string; last_incoming_at: string | null; last_outgoing_at: string | null; preview: string;
+  ai_state: AiState | null; ai_label: AiLabel | null; ai_enquiry: boolean | null; label: ChatLabel | null;
 }
+
+type AiState = "active" | "done" | "handed_over" | "stopped";
+/** The WhatsApp assistant's part in a chat (0045), as a chip in the list. */
+const AI_CHIP: Record<AiState, { label: string; cls: string }> = {
+  active: { label: "AI talking", cls: "chip-accent" },
+  done: { label: "AI done", cls: "chip-muted" },
+  handed_over: { label: "AI handed over", cls: "chip-warn" },
+  stopped: { label: "AI stopped", cls: "chip-muted" },
+};
 
 const WHEN = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
 const previewText = (p: string) => p.match(/^\[([a-z_]+)\]$/) ? attachmentLabel(p.slice(1, -1)) : p;
@@ -31,7 +45,8 @@ export default async function InboxPage({ searchParams }: { searchParams: { acco
   const supabase = createSupabaseServerClient();
   const access = await memberAccess(supabase);
   if (!access.inbox) redirect("/");
-  const view: ViewId = (VIEWS.find((v) => v.id === searchParams.view)?.id ?? "reply") as ViewId;
+  const asked = OLD_VIEWS[searchParams.view ?? ""] ?? searchParams.view;
+  const view: ViewId = VIEWS.find((v) => v.id === asked)?.id ?? "reply_needed";
 
   // Instagram accounts, WhatsApp numbers and Facebook Pages whose inbox is on (0025), one chip each. Pages come last,
   // so the first Instagram account stays the default.
@@ -64,7 +79,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { acco
       : { data: null },
     account
       ? supabase.from("conversations")
-        .select("id, account_id, channel, contact_id, contact_name, contact_username, status, source, last_message_at, last_incoming_at, last_outgoing_at, preview")
+        .select("id, account_id, channel, contact_id, contact_name, contact_username, status, source, last_message_at, last_incoming_at, last_outgoing_at, preview, ai_state, ai_label, ai_enquiry, label")
         .eq("account_id", account.id).order("last_message_at", { ascending: false }).limit(500)
       : { data: [] },
   ]);
@@ -74,14 +89,29 @@ export default async function InboxPage({ searchParams }: { searchParams: { acco
     ? await supabase.from("family_numbers").select("phone").in("phone", all.map((r) => r.contact_id))
     : { data: [] };
   const families = new Set((familyRows ?? []).map((f) => f.phone as string));
-  const rows = all.filter((r) => view === "all" || (view === "reply" ? needsReply(r) && r.status !== "not_lead" : ["interested", "booked", "bought"].includes(r.status)));
-  const waiting = all.filter((r) => needsReply(r) && r.status !== "not_lead").length;
+  // The WhatsApp assistant (0045): its settings and what it did today (since midnight in India). Owners only (RLS).
+  const midnight = new Date(`${leadDate(new Date().toISOString())}T00:00:00+05:30`).toISOString();
+  const [{ data: aiSettings }, { data: aiTurns }, { count: aiLeads }] = account && isWhatsApp
+    ? await Promise.all([
+      supabase.from("ai_reply_settings").select("mode, facts, daily_cap").eq("account_id", account.id).maybeSingle(),
+      supabase.from("ai_turns").select("conversation_id, outcome, cost_usd").eq("account_id", account.id).gte("created_at", midnight).limit(5000),
+      supabase.from("conversations").select("id", { count: "exact", head: true }).eq("account_id", account.id).gte("ai_lead_at", midnight),
+    ])
+    : [{ data: null }, { data: [] }, { count: 0 }];
+  // Each chat's label: an owner's own, the assistant's hand-over, or the rules. In Practice the assistant sends nothing,
+  // so its chats still count as needing a person.
+  const now = new Date(), aiLive = isWhatsApp && aiSettings?.mode === "live";
+  const labelled = all.map((r) => ({ ...r, isFamily: families.has(r.contact_id), aiLive }));
+  const labelOf = new Map(labelled.map((r) => [r.id, chatLabel(r, now)]));
+  const counts = labelCounts(labelled, now);
+  const rows = all.filter((r) => view === "all" || labelOf.get(r.id) === view);
+  const waiting = counts.reply_needed;
 
   const qs = (next: { account?: string; view?: ViewId }) => {
     const p = new URLSearchParams();
     const a = next.account ?? account?.id, v = next.view ?? view;
     if (a && accounts.length > 1) p.set("account", a);
-    if (v !== "reply") p.set("view", v);
+    if (v !== "reply_needed") p.set("view", v);
     const s = p.toString();
     return s ? `/inbox?${s}` : "/inbox";
   };
@@ -109,12 +139,19 @@ export default async function InboxPage({ searchParams }: { searchParams: { acco
             fromTracker={(familySync as FamilySync | null)?.last_count ?? 0} sync={familySyncStatus(familySync as FamilySync | null, new Date())}
             enabled={familyReply?.enabled ?? false} text={familyReply?.body ?? ""} maxLength={MAX_REPLY} />
         )}
+        {account && isWhatsApp && (
+          <AiAssistantBox key={`ai-${account.id}`} accountId={account.id} mode={(aiSettings?.mode as AiMode | undefined) ?? "off"}
+            facts={aiSettings?.facts ?? ""} dailyCap={aiSettings?.daily_cap ?? 200} hasKey={Boolean(process.env.ANTHROPIC_API_KEY)}
+            today={aiToday((aiTurns ?? []) as AiTodayRow[], aiLeads ?? 0)} />
+        )}
 
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-muted">{waiting === 0 ? "Nobody is waiting for a reply." : `${waiting} waiting for a reply.`}</p>
-          <nav aria-label="Filter chats" className="seg">
+          <p className="text-sm text-muted">{waiting === 0 ? "Nothing needs a reply." : waiting === 1 ? "1 chat needs a reply." : `${waiting} chats need a reply.`}</p>
+          <nav aria-label="Filter chats" className="seg flex-wrap">
             {VIEWS.map((v) => (
-              <Link key={v.id} href={qs({ view: v.id })} aria-current={view === v.id ? "page" : undefined} className="seg-item">{v.label}</Link>
+              <Link key={v.id} href={qs({ view: v.id })} aria-current={view === v.id ? "page" : undefined} className="seg-item">
+                {v.label}{v.id !== "all" && <span className="ml-1 tabular-nums text-muted">{counts[v.id]}</span>}
+              </Link>
             ))}
           </nav>
         </div>
@@ -132,17 +169,19 @@ export default async function InboxPage({ searchParams }: { searchParams: { acco
         ) : (
           <ul className="card divide-y divide-line overflow-hidden" aria-label={`${rows.length} chats`}>
             {rows.map((r) => {
-              const name = contactLabel(r), waitingOn = needsReply(r);
+              const name = contactLabel(r), lbl = labelOf.get(r.id) ?? "no_reply";
+              const late = (lbl === "reply_needed" || lbl === "lead") && tooLate(r, now);
               const ours = !!r.last_outgoing_at && r.last_outgoing_at === r.last_message_at;
               return (
                 <li key={r.id}>
                   <Link href={`/inbox/${r.id}`} className="flex flex-col gap-1 px-4 py-3 transition-colors hover:bg-white/[0.03] focus-visible:bg-white/[0.03]"
-                    aria-label={`Chat with ${name}${waitingOn ? ", waiting for your reply" : ""}`}>
+                    aria-label={`Chat with ${name}: ${CHAT_LABEL_CHIP[lbl]}${late ? ", too late to reply" : ""}`}>
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-medium">{name}</span>
-                      {waitingOn && r.status !== "not_lead" && <span className="chip chip-warn">Needs reply</span>}
+                      <span className={`chip ${LABEL_CHIP_CLS[lbl]}`}>{CHAT_LABEL_CHIP[lbl]}</span>
+                      {late && <span className="chip chip-muted">Too late to reply</span>}
                       {r.status !== "new" && <span className={`chip ${r.status === "not_lead" ? "chip-muted" : "chip-accent"}`}>{LEAD_LABEL[r.status]}</span>}
-                      {families.has(r.contact_id) && <span className="chip chip-muted">Current family</span>}
+                      {r.ai_state && <span className={`chip ${AI_CHIP[r.ai_state].cls}`}>{AI_CHIP[r.ai_state].label}</span>}
                       {r.source === "ad" && <span className="chip chip-muted">From an ad</span>}
                       {r.source === "story" && <span className="chip chip-muted">Story reply</span>}
                       <span className="ml-auto text-xs text-muted tabular-nums">{WHEN.format(new Date(r.last_message_at))}</span>

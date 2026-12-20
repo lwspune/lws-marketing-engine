@@ -24,6 +24,8 @@ export const EIS_IMPORT_HEADERS = [
 export interface EisLead {
   contact: string; name: string | null; course: string | null; lead_at: string;
   channel: string; page: string | null; from_ad: boolean; reason: string | null;
+  /** From the WhatsApp assistant (0045): the city and class the person gave. */
+  city?: string | null; class_level?: string | null;
   /** GoPost's own name for the source (sourceLabel), kept in the remark. */
   source: string;
 }
@@ -96,7 +98,10 @@ export function eisImportRows(leads: EisLead[], inEis: Iterable<string>, now: Da
     if (known.has(l.contact)) { skipped.push({ contact: l.contact, why: "already in EIS" }); continue; }
     if (seen.has(l.contact)) { skipped.push({ contact: l.contact, why: "repeat" }); continue; }
     seen.add(l.contact);
-    const remark = [`GoPost: ${l.source}`, `Lead came in ${istDate(l.lead_at)}`, "City not known", l.course?.trim() ? `Course: ${l.course.trim()}` : null, l.reason?.trim() || null]
+    const remark = [
+      `GoPost: ${l.source}`, `Lead came in ${istDate(l.lead_at)}`, l.city?.trim() ? `City: ${l.city.trim()}` : "City not known",
+      l.class_level?.trim() ? `Class: ${l.class_level.trim()}` : null, l.course?.trim() ? `Course: ${l.course.trim()}` : null, l.reason?.trim() || null,
+    ]
       .filter(Boolean).join(". ");
     rows.push({
       "Enquiry Date*": istDate(now.toISOString()),

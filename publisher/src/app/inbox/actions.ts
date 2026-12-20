@@ -6,6 +6,8 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { canReply, checkAutoReplyText, LEAD_STATUSES, MAX_REPLY } from "@/lib/domain/inbox";
 import { MAX_FAMILY_NUMBERS, parseFamilyList } from "@/lib/domain/families";
+import { AI_MAX_FACTS } from "@/lib/domain/aiReplies";
+import { CHAT_LABELS } from "@/lib/domain/chatLabels";
 import { ingestRows } from "@/lib/inbox/store";
 import { connectBusinessAppNumber, type HistoryState } from "@/lib/inbox/connectWhatsApp";
 import { MetaApiError, metaConfigFromEnv } from "@/lib/platforms/meta";
@@ -119,6 +121,40 @@ export async function saveFamilyReply(input: { accountId: string; enabled: boole
   return ok(null);
 }
 
+/** Switch one WhatsApp number's AI assistant Off, to Practice or Live, with its fact sheet and daily cap (owners only;
+ *  the database checks, including that Live has no unfilled [ ] lines). */
+export async function saveAiReply(input: { accountId: string; mode: string; facts: string; dailyCap: number }): Promise<Result<null>> {
+  const parsed = z.object({
+    accountId: z.string().uuid(), mode: z.enum(["off", "practice", "live"]),
+    facts: z.string().max(AI_MAX_FACTS, `The fact sheet can be up to ${AI_MAX_FACTS} characters.`),
+    dailyCap: z.number().int().min(1, "The daily limit must be 1 to 1000.").max(1000, "The daily limit must be 1 to 1000."),
+  }).safeParse(input);
+  if (!parsed.success) return fail("invalid_input", parsed.error.issues.map((i) => i.message).join("; "));
+  const supabase = createSupabaseServerClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return fail("unauthorized", "Please sign in again.");
+  const { error } = await supabase.rpc("set_ai_reply", {
+    p_account: parsed.data.accountId, p_mode: parsed.data.mode, p_facts: parsed.data.facts, p_daily_cap: parsed.data.dailyCap,
+  });
+  if (error) return fromRpcError(error);
+  revalidatePath("/inbox");
+  return ok(null);
+}
+
+/** Stop the AI assistant in one chat, for good (owners only; the database checks). */
+export async function stopAiChat(input: { conversationId: string }): Promise<Result<null>> {
+  const parsed = z.object({ conversationId: z.string().uuid() }).safeParse(input);
+  if (!parsed.success) return fail("invalid_input", "Unknown chat.");
+  const supabase = createSupabaseServerClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return fail("unauthorized", "Please sign in again.");
+  const { error } = await supabase.rpc("stop_ai_chat", { p_conversation: parsed.data.conversationId });
+  if (error) return fromRpcError(error);
+  revalidatePath(`/inbox/${parsed.data.conversationId}`);
+  revalidatePath("/inbox");
+  return ok(null);
+}
+
 /** Mark how far a chat got (owners only; the database checks). */
 export async function setLeadStatus(input: { conversationId: string; status: string }): Promise<Result<null>> {
   const parsed = z.object({ conversationId: z.string().uuid(), status: z.enum(LEAD_STATUSES) }).safeParse(input);
@@ -131,6 +167,20 @@ export async function setLeadStatus(input: { conversationId: string; status: str
   revalidatePath(`/inbox/${parsed.data.conversationId}`);
   revalidatePath("/inbox");
   revalidatePath("/insights");
+  return ok(null);
+}
+
+/** Put a chat under one Inbox label, or (null) hand it back to the rules (owners only; the database checks). */
+export async function setChatLabel(input: { conversationId: string; label: string | null }): Promise<Result<null>> {
+  const parsed = z.object({ conversationId: z.string().uuid(), label: z.enum(CHAT_LABELS).nullable() }).safeParse(input);
+  if (!parsed.success) return fail("invalid_input", "Unknown chat or label.");
+  const supabase = createSupabaseServerClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return fail("unauthorized", "Please sign in again.");
+  const { error } = await supabase.rpc("set_chat_label", { p_conversation: parsed.data.conversationId, p_label: parsed.data.label });
+  if (error) return fromRpcError(error);
+  revalidatePath(`/inbox/${parsed.data.conversationId}`);
+  revalidatePath("/inbox");
   return ok(null);
 }
 

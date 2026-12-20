@@ -14,7 +14,7 @@ import { admin, flags, need, run } from "./lib";
 
 type Row = {
   id: string; name: string | null; contact: string; course: string | null; lead_at: string; channel: string;
-  from_ad: boolean; page: string | null; reason: string | null; connected_accounts: unknown;
+  from_ad: boolean; page: string | null; reason: string | null; city: string | null; class_level: string | null; connected_accounts: unknown;
 };
 
 run(async () => {
@@ -27,7 +27,7 @@ run(async () => {
   if (!org) throw new Error(`No organisation "${orgSlug}".`);
 
   const leads = await allRows<Row>((from, to) => db.from("leads")
-    .select("id, name, contact, course, lead_at, channel, from_ad, page, reason, connected_accounts(display_name)")
+    .select("id, name, contact, course, lead_at, channel, from_ad, page, reason, city, class_level, connected_accounts(display_name)")
     .eq("org_id", org.id).is("eis_at", null).gte("created_at", new Date(since).toISOString())
     .order("created_at").order("id").range(from, to));
   const eis = await allRows<{ mobile: string | null; guardian: string | null }>((from, to) => db.from("eis_enquiries")
@@ -36,7 +36,7 @@ run(async () => {
 
   const { rows, skipped } = eisImportRows(leads.map((l): EisLead => ({
     contact: l.contact, name: l.name, course: l.course, lead_at: l.lead_at, channel: l.channel, page: l.page,
-    from_ad: l.from_ad, reason: l.reason,
+    from_ad: l.from_ad, reason: l.reason, city: l.city, class_level: l.class_level,
     source: sourceLabel({ channel: l.channel, account: (l.connected_accounts as { display_name: string } | null)?.display_name ?? null, fromAd: l.from_ad, page: l.page }),
   })), inEis);
 

@@ -19,8 +19,11 @@ export type Q = <T = Record<string, unknown>>(sql: string, params?: unknown[]) =
 //   PREVIEW_MIGRATION=supabase/migrations/0041_x.sql npx vitest run tests/db/x.test.ts
 // runs the file at the start of every test's transaction, so it is rolled back with the test. Name only the new test
 // file: a migration that alters a table locks it for the whole test, so many files at once time out (and the live
-// webhook waits meanwhile). Leave it unset otherwise.
-const preview = process.env.PREVIEW_MIGRATION ? readFileSync(process.env.PREVIEW_MIGRATION, "utf8") : null;
+// webhook waits meanwhile). Leave it unset otherwise. Several unapplied files run in order when comma-separated:
+//   PREVIEW_MIGRATION=supabase/migrations/0045_x.sql,supabase/migrations/0046_y.sql
+const preview = process.env.PREVIEW_MIGRATION
+  ? process.env.PREVIEW_MIGRATION.split(",").map((f) => readFileSync(f.trim(), "utf8")).join("\n;\n")
+  : null;
 
 export async function withTx(fn: (q: Q, db: Client) => Promise<void>) {
   const db = new Client({ connectionString: TEST_DB_URL, ssl: { rejectUnauthorized: false } });

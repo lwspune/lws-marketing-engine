@@ -44,7 +44,7 @@ export async function sendClaimedReplies(accountExternalId: string, contactIds: 
       try {
         await deps.record(accountExternalId, {
           contact_id: contactId, mid, direction: "out", body: c.body, attachment: null,
-          sent_at: now().toISOString(), source: "direct", ad_id: null, deleted: false,
+          sent_at: now().toISOString(), source: "direct", ad_id: null, deleted: false, automated: true,
         });
       } catch (e) {
         // Sent already; the platform's echo of it (where there is one) will be stored by the webhook.
