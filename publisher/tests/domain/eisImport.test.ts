@@ -90,6 +90,12 @@ describe("eisImportRows", () => {
     expect(rows.every((r) => /^[A-Za-z .]+$/.test(r["Name*"]))).toBe(true);
   });
 
+  it("names the city and class in the remark when the lead has them (the WhatsApp assistant asks for both)", () => {
+    const { rows } = eisImportRows([lead({ city: "Nashik", class_level: "12", reason: null, course: "NDA" })], [], new Date("2026-12-11T20:00:00Z"));
+    expect(rows[0]["Remark"]).toBe("GoPost: Test Marketer (ad). Lead came in 12/12/2026. City: Nashik. Class: 12. Course: NDA");
+    expect(rows[0]["City"]).toBe("337944"); // still EIS's Pune id: its import takes ids only, and staff fix it on the first call
+  });
+
   it("keeps the remark within EIS's limit", () => {
     const { rows } = eisImportRows([lead({ reason: "x".repeat(2000) })], []);
     expect(rows[0]["Remark"].length).toBeLessThanOrEqual(400); // the edit form's maxlength
