@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react";
 import { saveAiReply } from "@/app/inbox/actions";
-import { AI_MAX_FACTS, DEFAULT_FACTS, factsReady, type AiMode } from "@/lib/domain/aiReplies";
+import { AI_MAX_FACTS, DEFAULT_FACTS, factsReady, type AiMode } from "@/lib/domain/aiFacts";
 
 const MODES: { id: AiMode; label: string; help: string }[] = [
   { id: "off", label: "Off", help: "The assistant does nothing." },
