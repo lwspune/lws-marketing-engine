@@ -197,7 +197,13 @@ skill point to the framework; the one-question rule is unchanged. First reel mad
   **Correction + build (2026-10-19, founder: 70200 03600):** Meta's current docs DO require Solution Partner or Tech
   Provider status for the Business-app route; the portfolio is already verified, so what's left is App Review (Advanced
   Access to both WhatsApp permissions). Built: Inbox → "Connect a WhatsApp Business app number" (Embedded Signup,
-  echoes + one-time history import), SETUP.md step 10. **PARKED by founder 2026-10-19 (too lengthy for now).** Done:
+  echoes + one-time history import), SETUP.md step 10. **SUBMITTED 2026-12-20** (founder): App Review for
+  `whatsapp_business_messaging` + `whatsapp_business_management` only (the other 15 taken off the submission: Meta now
+  reviews the whole app each time, incl. privacy policy + deletion URL); icon, category, descriptions, 2 screencasts
+  (Chrome GIF → MP4 in Edge), data handling (processors Supabase, Vercel, Anthropic, EIS; LWS PUNE PRIVATE LIMITED,
+  India). **APPROVED 2026-12-20, minutes after submitting** (both permissions, app settings too). Open: lwspune.in/privacy-policy has no Meta section, no deletion steps and names
+  learnwithsumit.in — founder is updating it with the 2026-12-20 draft. Step 3 done the same night (configuration "GoPost WhatsApp Business app", never-expiring token; `META_APP_ID` + `META_WA_SIGNUP_CONFIG_ID` on Vercel, redeployed; "Connect with Meta" live). Next: founder connects 70200 03600 with the phone (step 5), then the check and WhatsApp Web on the office PC. Earlier note:
+  **PARKED by founder 2026-10-19 (too lengthy for now).** Done:
   code live, webhook fields subscribed (API), Facebook Login for Business client OAuth settings, Tech Provider onboarding
   started as **Independent Tech Provider** (business verification Approved). Stopped at App Review → "Review app
   settings": upload `review/gopost-app-icon-1024.png` as the app icon, set category "Business and pages" (privacy URL
