@@ -34,7 +34,7 @@ describe("replyToFamilies", () => {
     expect(d.claim).toHaveBeenCalledWith("PN1", "919876543210");
     expect(d.send).toHaveBeenCalledWith("wa1", "919876543210", TEXT);
     expect(d.record).toHaveBeenCalledWith("PN1", expect.objectContaining({
-      contact_id: "919876543210", mid: "wamid.sent-919876543210", direction: "out", body: TEXT, sent_at: NOW.toISOString(),
+      contact_id: "919876543210", mid: "wamid.sent-919876543210", direction: "out", body: TEXT, sent_at: NOW.toISOString(), automated: true,
     }));
   });
 

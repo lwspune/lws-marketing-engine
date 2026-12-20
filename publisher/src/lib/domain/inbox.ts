@@ -38,6 +38,8 @@ export interface InboxRow {
   deleted: boolean;
   /** WhatsApp sends the sender's profile name with each message (Instagram doesn't: looked up once instead). */
   contact_name?: string | null;
+  /** Sent by GoPost itself (the ad auto-reply, the families reply, the WhatsApp assistant), not by a person (0045). */
+  automated?: boolean;
 }
 
 export interface InboxGroup { accountExternalId: string; rows: InboxRow[] }

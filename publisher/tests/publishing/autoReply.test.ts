@@ -33,7 +33,7 @@ describe("autoReplyToAds", () => {
     expect(d.claim).toHaveBeenCalledWith("ig1", "9001");
     expect(d.send).toHaveBeenCalledWith("acc1", "9001", TEXT);
     expect(d.record).toHaveBeenCalledWith("ig1", expect.objectContaining({
-      contact_id: "9001", mid: "sent-9001", direction: "out", body: TEXT, sent_at: NOW.toISOString(), source: "direct",
+      contact_id: "9001", mid: "sent-9001", direction: "out", body: TEXT, sent_at: NOW.toISOString(), source: "direct", automated: true,
     }));
     expect(d.release).not.toHaveBeenCalled();
   });
