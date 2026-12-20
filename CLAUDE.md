@@ -207,6 +207,18 @@ Human gate sits between drafting and publishing. Enforcement point for the no-sl
   before automatic AI replies to enquiries (planned next; AI must never answer a current family). From 2026-12-16 nda-tracker's
   current students and parents join the list every hour on their own (0042); pasted numbers stay a separate list.
 
+- **Automatic AI replies on WhatsApp (2026-12-16 → 2026-12-20, founder).** GoPost's first messages written by AI and sent
+  without anyone reviewing them: Claude Haiku 5.5 answers new enquiries on +91 76206 99213, asking name, class, city and
+  course one at a time, answering only from the owner's fact sheet, never quoting fees, timings or batch dates ("a
+  counsellor will call"). Practice (drafts only) for 2–3 days, then Live. A person's reply takes a chat over for good;
+  current families are never answered. The first reply opens with "Welcome to LWS Pune." (founder: no "automatic
+  assistant" label, it only adds reading); it never claims to be a person and says so if asked.
+- **Inbox labels (2026-12-20, founder).** "Needs reply" (who wrote last) stopped meaning anything once the AI answers, so
+  every chat now has one label, in this order: Reply needed → Current families → Leads → Spam → No reply needed. A lead
+  always goes to Leads (a counsellor calls every lead), even when it asked something; Reply needed is for everyone else
+  and for the AI's hand-overs that need a person. Next: a WhatsApp alert to the founder for Reply needed (needs a Meta
+  template).
+
 ## File structure
 
 ```
@@ -402,7 +414,26 @@ nobody has replied yet; a failed send calls `release_auto_reply`. Owners set tex
 `claim_family_reply` for everyone who wrote in the last hour (so a history import can't set it off): on, listed, not
 sent in 30 days, and no person replied there in 30 days. `leads_to_check` skips listed numbers. Pasted lists are read by
 `parseFamilyList` (`src/lib/domain/families.ts`). **From nda-tracker (0042, founder 2026-12-16):** the hourly leads job (first, before the lead check) reads every current student's and parent's mobile from nda-tracker (`POST nda-tracker.vercel.app/api/quiz-import {kind:"families"}`, `NDA_TRACKER_FAMILIES_SECRET` here = `GOPOST_FAMILIES_SECRET` there; numbers only, current = its WhatsApp send gate) → `trackerFamilies` → `sync_family_numbers` (service role). `family_numbers.source` is `pasted` or `nda_tracker`, part of the key: pasting replaces only `pasted`, the sync only its own, a number may be on both (so never `.single()` a phone lookup); an empty read is refused and keeps the list; `family_syncs` holds last read, count and error, shown in the box (`familySyncStatus`). `npm run families:sync -- --org=lws-pune [--dry-run]` registers and runs it (SETUP.md step 15). First read (local, 2026-12-16): 229 current students → 379 numbers. DB tests can preview an unapplied migration:
-`PREVIEW_MIGRATION=supabase/migrations/<file>.sql npx vitest run tests/db/<one file>` (tests/helpers/testdb.ts).
+`PREVIEW_MIGRATION=supabase/migrations/<file>.sql npx vitest run tests/db/<one file>` (tests/helpers/testdb.ts; several files
+comma-separated, in order).
+**WhatsApp assistant (0045, founder 2026-12-20):** per number `ai_reply_settings` (mode `off`/`practice`/`live`, fact sheet,
+daily cap; `set_ai_reply`, owners; Live refused while the fact sheet has a `[ ]` line). An incoming message makes the chat due
+a minute later (trigger `messages_ai`; only chats begun since the mode last changed); pg_cron `ai-replies-tick` calls
+`/api/cron/ai-replies` each minute while one is due; `claim_ai_turn` (service role, one chat at a time) refuses current
+families, chats a person replied in, 8 AI messages a day, the daily cap and 3 failures; `record_ai_turn` saves the turn
+(`ai_turns`: draft / sent / handed_over / no_reply, tokens, cost) and decides whether it may be sent. All four answers or two
+quiet hours save a complete lead (`finish_ai_chat`). Pure rules (prompt, structured-output schema, `checkReply` safety check:
+no money words, times, links or numbers the fact sheet lacks): `src/lib/domain/aiReplies.ts`; the job:
+`src/lib/inbox/aiReplies.ts` (plain fetch to Claude, `aiClaude.ts`). `messages.automated` marks GoPost's own messages.
+`npm run ai:try` replays made-up chats against Claude (no database, ~$0.02). `ANTHROPIC_API_KEY` on Vercel switches it on;
+`LEADS_WHATSAPP_SCREENING=on` separately lets the hourly leads job sort WhatsApp chats with Claude. SETUP.md step 16.
+**Inbox labels (0046, founder 2026-12-20):** `chatLabel` (`src/lib/domain/chatLabels.ts`) gives every chat one of
+`reply_needed`, `family`, `lead`, `spam`, `no_reply`: an owner's `conversations.label` (`set_chat_label`, owners; null = back
+to the rules) wins; then an AI hand-over that needs a person (`ai_label`, 0045; none counts as needing one); then current
+family, lead status (or, when Live, an enquiry the AI is handling), the AI's spam / no-reply verdict, and finally the rules:
+forwarded reels, posts and stickers need no reply, a question needs one while the 24-hour window is open. In Practice the
+AI's chats still count as needing a person. The Inbox opens on Reply needed, one tab per label with counts; "Too late to
+reply" marks a Reply needed or Lead chat past 24 hours. The AI's `label` is forced to `reply_needed` for any enquiry.
 **Leads (0016, founder 2026-10-21):** one list at `/leads` (owners only): name, contact, course, date, source, with
 "Download for Excel" (`/leads/export`, CSV) and Edit / "Not a lead" (marks the chat `not_lead` so it never comes back).
 Instagram chats become leads when the person shares a phone number or email (`findContact`, no AI); WhatsApp chats when

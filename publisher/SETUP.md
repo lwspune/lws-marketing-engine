@@ -337,8 +337,8 @@ batch dates to "a counsellor will call", and hands anything else to a person. It
 chat a person has replied in, or a chat that began before it was switched on. A chat it has finished becomes a lead
 (channel `whatsapp`, with class, city and course). It costs well under ₹1 a chat (about $0.0004 a message on the try-out).
 
-1. `npm run db:migrate` (adds `ai_reply_settings`, `ai_turns`, the `ai_*` chat columns and the per-minute
-   `ai-replies-tick` job; nothing is sent until a number is switched on).
+1. `npm run db:migrate` (0045 adds `ai_reply_settings`, `ai_turns`, the `ai_*` chat columns and the per-minute
+   `ai-replies-tick` job; 0046 adds the Inbox labels; nothing is sent until a number is switched on).
 2. Create a key at console.anthropic.com → API keys (its own key, so it can be revoked alone). Put it on GoPost's
    Vercel project (`lws-marketing-engine`) → Settings → Environment Variables as `ANTHROPIC_API_KEY` (Production,
    Sensitive), and in `.env.local`. Redeploy. Never paste it in a chat or a file in git. Until it is set the Inbox box

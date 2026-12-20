@@ -6,13 +6,19 @@ A running list of actionable improvements and blockers. Strike through when done
 
 ## Blockers only the user can clear
 
-### Automatic AI replies to WhatsApp enquiries: built (0045, 2026-12-20); Practice, then Live, need the founder
-Built on `feat/ai-replies` (spec: CLAUDE.md decision 2026-12-20; setup: `publisher/SETUP.md` step 16). Key saved in
-`publisher/.env.local` 2026-12-20. **Needs from the founder, in order:** (1) yes to merge, `db:migrate` 0045 and deploy;
+### Automatic AI replies to WhatsApp enquiries: live code (0045 + Inbox labels 0046, 2026-12-20); Practice, then Live, need the founder
+Merged and deployed 2026-12-20 (spec: CLAUDE.md decisions 2026-12-20; setup: `publisher/SETUP.md` step 16). Key saved in
+`publisher/.env.local` 2026-12-20. **Needs from the founder, in order:** (1) ~~yes to merge, `db:migrate` 0045 + 0046 and deploy~~ done;
 (2) `ANTHROPIC_API_KEY` on Vercel (Production, Sensitive); (3) fill in the fact sheet's `[ ]` lines (office number or
 landmark, office hours) and check the course lines; (4) Practice on +91 76206 99213, read 2–3 days of drafts on the chat
 pages; (5) Live. A person's reply now takes a chat over for good (not the 7-day pause first planned), at most 8 AI
 messages per chat a day. Try-out (`npm run ai:try`, 18 made-up chats): ~$0.0004 a message.
+
+### WhatsApp alert to the founder for Reply needed (next, founder 2026-12-20)
+When a chat lands in Reply needed (above all an AI hand-over that needs a person), message the founder's own WhatsApp from
++91 76206 99213 with the name, the first words and a link to the chat page. Business-initiated, so it needs a Meta-approved
+utility template (submit through the API if the Digi Publisher token may, else in WhatsApp Manager), ~₹0.15 each; the
+founder's number in a Vercel setting, never in git. Only Reply needed alerts; spam and no-reply never do.
 
 ### ~~Meta app "API access blocked" (found 2026-10-17)~~ RESOLVED 2026-10-17 (founder cleared it in the developer dashboard; all 3 tokens valid again)
 Every call with the Meta app (`1475312887986856`, "Digital Marketing Automation") returns code 200
