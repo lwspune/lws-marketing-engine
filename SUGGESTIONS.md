@@ -14,12 +14,19 @@ landmark, office hours) and check the course lines; (4) Practice on +91 76206 99
 pages; (5) Live. A person's reply now takes a chat over for good (not the 7-day pause first planned), at most 8 AI
 messages per chat a day. Try-out (`npm run ai:try`, 18 made-up chats): ~$0.0004 a message.
 
-### WhatsApp alert to the founder for Reply needed (next, founder 2026-12-20)
-When a chat lands in Reply needed (above all an AI hand-over that needs a person), message the founder's own WhatsApp from
-+91 76206 99213 with the name, the first words and a link to the chat page. Business-initiated, so it needs a Meta-approved
-utility template (submit through the API if the Digi Publisher token may, else in WhatsApp Manager), ~₹0.15 each; the
-founder's number in a Vercel setting, never in git. Only Reply needed alerts; spam and no-reply never do.
-
+### WhatsApp alert to the founder for Reply needed (PARKED 2026-12-20, founder: "let's park this")
+Plan, agreed in outline before parking: when a chat lands in Reply needed (same `chatLabel` as the Inbox, every channel),
+~3 min after their message (the AI's turn done, bursts merged), send the founder a utility template from +91 76206 99213:
+"A chat needs your reply in GoPost. From: {{1}} ({{2}}) They wrote: {{3}}" + an "Open chat" URL button to
+`/inbox/<id>`. A message carrying a phone number or email counts as a lead (`findContact`), so no alert. One alert per
+chat until someone replies there; a send failure retried next minute, 3 tries. Build: 0047 (`reply_alerted_at`, a
+candidates function, a minute pg_cron job that calls `/api/cron/alerts` only when one is due), pure rules + template
+params (one line, short), `sendWhatsAppTemplate`, a script to submit the template and show its status. No quiet hours,
+no email. **Found 2026-12-20:** the token can manage templates (`whatsapp_business_management`); it lists no WhatsApp
+accounts itself (system user), but portfolio `9624437840908410` → `owned/client_whatsapp_business_accounts` reaches the
+number's account, which already holds WABridge's 28 approved templates (ours would show in WABridge's list too).
+Volume over the last 14 days: ~2 a day (Instagram 1.4, WhatsApp 0.3, Facebook 0.2), ~₹0.15 each. **Needs from the
+founder to resume:** the WhatsApp number that receives alerts (not +91 76206 99213; kept in Vercel + `.env.local` only).
 ### ~~Meta app "API access blocked" (found 2026-10-17)~~ RESOLVED 2026-10-17 (founder cleared it in the developer dashboard; all 3 tokens valid again)
 Every call with the Meta app (`1475312887986856`, "Digital Marketing Automation") returns code 200
 "API access blocked", even app-level calls, so it's an app restriction, not an expired token. Blocks:

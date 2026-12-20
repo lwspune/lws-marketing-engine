@@ -216,8 +216,8 @@ Human gate sits between drafting and publishing. Enforcement point for the no-sl
 - **Inbox labels (2026-12-20, founder).** "Needs reply" (who wrote last) stopped meaning anything once the AI answers, so
   every chat now has one label, in this order: Reply needed → Current families → Leads → Spam → No reply needed. A lead
   always goes to Leads (a counsellor calls every lead), even when it asked something; Reply needed is for everyone else
-  and for the AI's hand-overs that need a person. Next: a WhatsApp alert to the founder for Reply needed (needs a Meta
-  template).
+  and for the AI's hand-overs that need a person. A WhatsApp alert to the founder for Reply needed is planned but parked
+  (SUGGESTIONS.md).
 
 ## File structure
 
