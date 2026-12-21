@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { asAnon, asOwner, asService, asUser, errorOf, fixture, TEST_DB_URL, withTx, type Q } from "../helpers/testdb";
 
 // Automatic AI replies to WhatsApp enquiries (founder, 2026-12-16 → 2026-12-20; migration 0045). The database is the
-// gate: an incoming message makes a chat due a minute later; the job claims one chat at a time; saving the turn decides
+// gate: an incoming message makes a chat due 25 seconds later (0048); the job claims one chat at a time; saving the turn decides
 // whether the reply may go out (Live, still the AI's chat, no person stepped in); a person's reply takes the chat over
 // for good; all four answers (or two quiet hours) save the lead. Owners alone see or change any of it. Made-up numbers.
 
@@ -114,11 +114,12 @@ describe.skipIf(!TEST_DB_URL)("database: AI replies", () => {
     expect(await q("select outcome from public.ai_turns")).toEqual([{ outcome: "draft" }]);
   }));
 
-  it("a new message makes the chat due a minute later, only when switched on, in a chat begun since, and not for old history", () => withTx(async (q) => {
+  it("a new message makes the chat due 25 seconds later, only when switched on, in a chat begun since, and not for old history", () => withTx(async (q) => {
     const f = await setup(q);
     await ingest(q, [row()]);
     const c = await conv(q);
-    expect(await q("select ai_due_at between now() + interval '55 seconds' and now() + interval '65 seconds' as soon from public.conversations where id = $1", [c.id]))
+    // 0048: 25 s, long enough to answer most bursts of messages once (60 s made replies take ~104 s).
+    expect(await q("select ai_due_at between now() + interval '24 seconds' and now() + interval '26 seconds' as soon from public.conversations where id = $1", [c.id]))
       .toEqual([{ soon: true }]);
     // History import: a message from yesterday sets nothing off.
     await ingest(q, [row({ contact_id: OTHER, sent_at: minutesAgo(24 * 60) })]);
@@ -136,6 +137,10 @@ describe.skipIf(!TEST_DB_URL)("database: AI replies", () => {
     await q("update public.conversations set ai_due_at = null where org_id = $1", [f.org]);
     await ingest(q, [row()]);
     expect((await conv(q)).ai_due_at).toBeNull();
+  }));
+
+  it("pg_cron looks for due chats every 10 seconds", () => withTx(async (q) => {
+    expect(await q("select schedule from cron.job where jobname = 'ai-replies-tick'")).toEqual([{ schedule: "10 seconds" }]);
   }));
 
   it("claims a due chat once, with what the AI needs; a cut-off run makes it due again five minutes later", () => withTx(async (q) => {
