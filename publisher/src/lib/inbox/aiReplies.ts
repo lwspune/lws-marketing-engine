@@ -5,7 +5,7 @@ import type { AiLabel } from "@/lib/domain/chatLabels";
 import { AiDeclined } from "./aiClaude";
 
 // The AI replies job (migration 0045), kept free of Next and Supabase so it can be tested directly (like cron.ts).
-// pg_cron calls /api/cron/ai-replies each minute while a chat is due (a minute after its last incoming message). The
+// pg_cron calls /api/cron/ai-replies every 10 seconds while a chat is due (25 s after its last incoming message, 0048). The
 // database picks one chat at a time (claim) and, when the turn is saved (commit), says whether the reply may be sent:
 // Live, the chat still the AI's, no person stepped in meanwhile. Whatever goes wrong (no key, Claude declines or errors,
 // an unreadable answer, a reply that fails the safety check, a refused send) hands the chat to a person.
@@ -42,7 +42,7 @@ export interface AiRunResult { replied: number; drafts: number; handedOver: numb
 
 const EMPTY: AiFields = { name: null, classLevel: null, city: null, course: null };
 
-/** Stops claiming after `budgetMs`, well inside Vercel's 60 s; a chat left due is taken next minute. */
+/** Stops claiming after `budgetMs`, well inside Vercel's 60 s; a chat left due is taken by the next run. */
 export async function runAiReplies(
   deps: AiRunDeps, opts: { max?: number; budgetMs?: number; now?: () => number } = {},
 ): Promise<AiRunResult> {

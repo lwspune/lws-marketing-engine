@@ -422,8 +422,9 @@ sent in 30 days, and no person replied there in 30 days. `leads_to_check` skips 
 comma-separated, in order).
 **WhatsApp assistant (0045, founder 2026-12-20):** per number `ai_reply_settings` (mode `off`/`practice`/`live`, fact sheet,
 daily cap; `set_ai_reply`, owners; Live refused while the fact sheet has a `[ ]` line). An incoming message makes the chat due
-a minute later (trigger `messages_ai`; only chats begun since the mode last changed); pg_cron `ai-replies-tick` calls
-`/api/cron/ai-replies` each minute while one is due; `claim_ai_turn` (service role, one chat at a time) refuses current
+25 s later (trigger `messages_ai`; only chats begun since the mode last changed); pg_cron `ai-replies-tick` calls
+`/api/cron/ai-replies` every 10 seconds while one is due (0048, 2026-12-22: replies took a median 104 s with 60 s and a
+once-a-minute check, ~4 s of it Claude; a shorter pause would split more bursts of messages into two replies); `claim_ai_turn` (service role, one chat at a time) refuses current
 families, chats a person replied in, 8 AI messages a day, the daily cap and 3 failures; `record_ai_turn` saves the turn
 (`ai_turns`: draft / sent / handed_over / no_reply, tokens, cost) and decides whether it may be sent. All four answers or two
 quiet hours save a complete lead (`finish_ai_chat`). Pure rules (prompt, structured-output schema, `checkReply` safety check:
