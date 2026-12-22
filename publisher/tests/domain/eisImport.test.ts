@@ -21,6 +21,13 @@ describe("eisCourseIds", () => {
     expect(eisCourseIds("NDA")).toEqual([EIS_COURSE.unknown]);
     expect(eisCourseIds(null)).toEqual([EIS_COURSE.unknown]);
   });
+
+  it("puts PYQ Vault's MH SSC (Class 10) students in 10th NDA, and leaves Homi Bhabha students Unknown", () => {
+    // founder, 2026-12-22: the board feed exists for the NDA Foundation course; EIS has no course for Std 6 or 9.
+    expect(eisCourseIds("MH SSC (Class 10)")).toEqual([EIS_COURSE.nda10]);
+    expect(eisCourseIds("MH SSC (Class 10), Homi Bhabha (Std 9)")).toEqual([EIS_COURSE.nda10]);
+    expect(eisCourseIds("Homi Bhabha (Std 6)")).toEqual([EIS_COURSE.unknown]);
+  });
 });
 
 describe("eisSource", () => {
@@ -32,6 +39,15 @@ describe("eisSource", () => {
     expect(eisSource("whatsapp")).toBe("WhatsApp Marketing");
     expect(eisSource("app")).toBe("LWS Pune App");
     expect(eisSource("sms")).toBe("Other");
+  });
+
+  it("names every PYQ Vault feed's lead PYQ Vault, EIS's own source for them since 2026-12-22", () => {
+    expect(eisSource("website", "PYQ Vault · account")).toBe("PYQ Vault");
+    expect(eisSource("website", "PYQ Vault · quiz")).toBe("PYQ Vault");
+    expect(eisSource("website", "PYQ Vault · school exams")).toBe("PYQ Vault");
+    expect(eisSource("website", "PYQ Vault · MH SSC 10")).toBe("PYQ Vault"); // the board feed's label before 2026-11-25
+    expect(eisSource("website", "lwspune.com popup form")).toBe("Website");
+    expect(eisSource("website", null)).toBe("Website");
   });
 });
 
@@ -94,6 +110,15 @@ describe("eisImportRows", () => {
     const { rows } = eisImportRows([lead({ city: "Nashik", class_level: "12", reason: null, course: "NDA" })], [], new Date("2026-12-11T20:00:00Z"));
     expect(rows[0]["Remark"]).toBe("GoPost: Test Marketer (ad). Lead came in 12/12/2026. City: Nashik. Class: 12. Course: NDA");
     expect(rows[0]["City"]).toBe("337944"); // still EIS's Pune id: its import takes ids only, and staff fix it on the first call
+  });
+
+  it("files a PYQ Vault MH SSC student under source PYQ Vault and course 10th NDA", () => {
+    const { rows } = eisImportRows([lead({
+      channel: "website", page: "PYQ Vault · school exams", from_ad: false, course: "MH SSC (Class 10)",
+      reason: "Agreed to be contacted on PYQ Vault (school exams)", source: "PYQ Vault · school exams",
+    })], []);
+    expect(rows[0]["Enquiry Source"]).toBe("PYQ Vault");
+    expect(rows[0]["Interested In Courses*"]).toBe(String(EIS_COURSE.nda10));
   });
 
   it("keeps the remark within EIS's limit", () => {
