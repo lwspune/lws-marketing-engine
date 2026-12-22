@@ -262,6 +262,12 @@ skill point to the framework; the one-question rule is unchanged. First reel mad
 
 ## Backfill ledger
 
+### PYQ Vault enquiries in EIS filed under "Website" (logged 2026-12-22; not decided)
+From 2026-12-22 `leads:to-eis` files PYQ Vault feed leads under EIS's new "PYQ Vault" source (and MH SSC Class 10 under
+10th NDA). Those imported earlier still say Website (and Unknown course), e.g. 25 MH SSC 10 students. EIS has no bulk edit:
+each is the edit form (Enquiry List → Edit, Update). Worth it only if the founder wants EIS's source report to count PYQ
+Vault. **Needs a 360 and the founder's OK.**
+
 ### Leads that are really current families (logged 2026-12-16; not decided)
 From 0041 the hourly lead check skips numbers on the Inbox's "Current families" list, but leads made before the list
 existed stay (and may already be in Admissions AI or EIS). Once the list is in, a read-only count of `leads` whose
