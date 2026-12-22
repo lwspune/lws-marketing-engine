@@ -58,14 +58,17 @@ export function eisCourseIds(course: string | null): number[] {
   const ids: number[] = [];
   if (/\bspi\b/i.test(c)) ids.push(EIS_COURSE.spi);
   if (/\b(cds|afcat)\b/i.test(c)) ids.push(EIS_COURSE.cds);
-  else if (/\bfoundation\b/i.test(c)) ids.push(EIS_COURSE.nda10);
+  // PYQ Vault's MH SSC (Class 10) students: the board feed is for the NDA Foundation course (founder, 2026-12-22).
+  else if (/\bfoundation\b|\bmh ssc\b/i.test(c)) ids.push(EIS_COURSE.nda10);
   else if (/\bnda\b/i.test(c) && /\b2\s*-?\s*y(ea)?rs?\b/i.test(c)) ids.push(EIS_COURSE.nda2);
   else if (/\bnda\b/i.test(c) && /\b1\s*-?\s*y(ea)?rs?\b/i.test(c)) ids.push(EIS_COURSE.nda1);
   return ids.length ? ids : [EIS_COURSE.unknown];
 }
 
-/** The lead's source as one of EIS's Enquiry Source names. */
-export function eisSource(channel: string): string {
+/** The lead's source as one of EIS's Enquiry Source names. PYQ Vault's feeds (channel website, page "PYQ Vault · …")
+ *  have their own, added to EIS on 2026-12-22 (founder). */
+export function eisSource(channel: string, page: string | null = null): string {
+  if (channel === "website" && page?.startsWith("PYQ Vault")) return "PYQ Vault";
   switch (channel) {
     case "agency": return "Facebook"; // outside marketers' Meta lead forms (Saurabh; founder, 2026-12-12)
     case "facebook": return "Facebook";
@@ -111,7 +114,7 @@ export function eisImportRows(leads: EisLead[], inEis: Iterable<string>, now: Da
       "Interested In Courses*": eisCourseIds(l.course).join(","),
       "Committed Fees*": "0", // nobody has committed to a fee yet
       "City": EIS_PUNE, // EIS's edit form requires one (staff can't save without it); its own default, hence "City not known"
-      "Enquiry Source": eisSource(l.channel),
+      "Enquiry Source": eisSource(l.channel, l.page),
       "Remark": eisRemark(remark).slice(0, REMARK_MAX),
     });
   }
