@@ -1,11 +1,11 @@
 import "server-only";
 import { qualitySince } from "@/lib/domain/eisEnquiries";
 import { sourceLabel } from "@/lib/domain/leads";
-import { fromSnapshot, type DashboardRow, type QualityCounts, type Verdict } from "@/lib/domain/leadQuality";
+import { fromSnapshot, weekStarts, type DashboardRow, type QualityCounts, type Verdict } from "@/lib/domain/leadQuality";
 import { allRows } from "@/lib/supabase/pages";
-import type { createSupabaseServerClient } from "@/lib/supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
-type Db = ReturnType<typeof createSupabaseServerClient>;
+type Db = SupabaseClient;
 
 interface ViewRow {
   lead_id: string; channel: string; from_ad: boolean; page: string | null; account: string | null; enq_date: string;
@@ -18,7 +18,7 @@ interface SnapshotRow { taken_on: string; source: string; leads: number; genuine
 const label = (r: { channel: string; from_ad: boolean; page: string | null; account: string | null }) =>
   sourceLabel({ channel: r.channel, account: r.account, fromAd: r.from_ad, page: r.page });
 
-/** Each lead's latest EIS enquiry from the last 90 days (lead_quality_view; RLS: owners only), page by page. */
+/** Each lead's latest EIS enquiry from the last 90 days (lead_quality_view; RLS: owners only; the shared link reads as the service role), page by page. */
 export async function loadDashboardRows(supabase: Db, now: Date): Promise<DashboardRow[]> {
   const rows = await allRows<ViewRow>((from, to) =>
     supabase.rpc("lead_quality_view", { p_since: qualitySince(now) }).order("lead_id").range(from, to));
@@ -50,3 +50,15 @@ export async function loadSnapshots(supabase: Db): Promise<{ last: string | null
     previous: prevDay ? { day: prevDay, lines: rows.filter((r) => r.taken_on === prevDay).map(fromSnapshot) } : null,
   };
 }
+
+export const QUALITY_WEEKS = 8;
+
+/** Everything the lead quality report draws. */
+export async function loadQuality(supabase: Db, now: Date) {
+  const weeks = weekStarts(now, QUALITY_WEEKS);
+  const [rows, weekRows, snapshots] = await Promise.all([
+    loadDashboardRows(supabase, now), loadWeeks(supabase, weeks[0]), loadSnapshots(supabase),
+  ]);
+  return { now, weeks, rows, weekRows, snapshots };
+}
+export type QualityData = Awaited<ReturnType<typeof loadQuality>>;
