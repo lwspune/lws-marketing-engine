@@ -549,6 +549,12 @@ in git; `staffAliases` in `src/lib/domain/eisEnquiries.ts`). When someone is ren
 `eis:quality --in` fills with that day's counts. `eis_enquiries.assigned_to` is EIS's "Assign To" (tick it in the Enquiry
 List export; a file without the column keeps the stored names). Counting: `src/lib/domain/leadQuality.ts`, whose
 `sourceLine` must match `fam` in `analytics/eis-quality/eis_quality.py`, so chat and page agree.
+**Shared lead quality link (founder 2026-12-25: "make the link public", "with staff names shown"):** `/shared/lead-quality/<code>`
+is the same report without a sign-in, for people with no GoPost login. The code is `QUALITY_SHARE_CODE` (Vercel + `.env.local`,
+32+ characters, never in git; `shareCodeMatches`); changing or removing it and redeploying switches the old link off. Both pages
+draw `src/components/LeadQualityReport.tsx` from `src/lib/leads/quality.ts`: counts and staff names only, never a lead's name or
+number, because the shared one reads as the service role. The middleware lets only `shared/lead-quality/` through; the Leads list
+stays behind the sign-in.
 **Next call (0044, founder 2026-12-19):** "Genuine leads: next call" on the same page puts every genuine lead in one place
 (closed by EIS status first: Not interested / Joined somewhere / Fake; then open ones by next call date against today in
 India: booked, today, passed, none) and lists, per person, the open genuine leads with no call coming (no NCD, or one that

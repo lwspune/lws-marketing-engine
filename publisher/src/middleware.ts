@@ -4,7 +4,8 @@ import { NextResponse, type NextRequest } from "next/server";
 type CookieToSet = { name: string; value: string; options?: CookieOptions };
 
 // Everything except /login, /auth/*, the cron endpoints, Meta's webhook (signed with the app secret instead) and the feeds
-// other apps read (api/feeds/, each behind its own shared secret) needs a signed-in user. Being signed in isn't enough to
+// other apps read (api/feeds/, each behind its own shared secret) and the shared lead quality link (its code is the door)
+// needs a signed-in user. Being signed in isn't enough to
 // see anything: row-level security only shows an org's rows to its members.
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -31,5 +32,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!login|auth/|api/cron/|api/webhooks/|api/feeds/|_next/|favicon.ico).*)"],
+  matcher: ["/((?!login|auth/|api/cron/|api/webhooks/|api/feeds/|shared/lead-quality/|_next/|favicon.ico).*)"],
 };
