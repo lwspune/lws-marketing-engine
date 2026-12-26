@@ -123,7 +123,7 @@ export function aiReplyStore(db: SupabaseClient, cfg: MetaConfig, apiKey: string
       };
     },
     messages: async (conversationId) => {
-      const { data, error } = await db.from("messages").select("direction, body, attachment, sent_at, automated")
+      const { data, error } = await db.from("messages").select("direction, body, attachment, sent_at, automated, phone_greeting")
         .eq("conversation_id", conversationId).order("sent_at", { ascending: false }).limit(30);
       if (error) throw new Error(`messages: ${error.message}`);
       return ((data ?? []) as AiMessage[]).reverse();

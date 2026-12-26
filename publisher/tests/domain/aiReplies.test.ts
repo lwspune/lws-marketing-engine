@@ -49,6 +49,18 @@ describe("the prompt", () => {
     expect(p.user).toContain("<chat>\nThem: hi\n</chat>");
     expect(aiPrompt({ facts: FACTS, transcript: "Them: hi", fields: none, turnsBefore: 3 }).user).not.toMatch(/first message/i);
   });
+
+  it("says the phone's automatic greeting is not a person's reply, only when the chat has one (0049)", () => {
+    const t = aiTranscript([
+      { direction: "in", body: "Hello! I filled in your form", sent_at: "2026-12-26T10:00:00Z" },
+      { direction: "out", body: "", attachment: "other", sent_at: "2026-12-26T10:00:03Z", phone_greeting: true },
+    ]);
+    expect(t.split("\n")[1]).toMatch(/^Us \(automatic greeting\): \[/);
+    const p = aiPrompt({ facts: FACTS, transcript: t, fields: none, turnsBefore: 0, greeting: true });
+    expect(p.user).toMatch(/automatic greeting[^\n]*no person has replied/i);
+    expect(p.user).toMatch(/first message/i);
+    expect(aiPrompt({ facts: FACTS, transcript: "Them: hi", fields: none, turnsBefore: 0 }).user).not.toMatch(/automatic greeting/i);
+  });
 });
 
 describe("Claude's answer", () => {

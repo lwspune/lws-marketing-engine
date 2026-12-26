@@ -432,6 +432,12 @@ no money words, times, links or numbers the fact sheet lacks): `src/lib/domain/a
 `src/lib/inbox/aiReplies.ts` (plain fetch to Claude, `aiClaude.ts`). `messages.automated` marks GoPost's own messages.
 `npm run ai:try` replays made-up chats against Claude (no database, ~$0.02). `ANTHROPIC_API_KEY` on Vercel switches it on;
 `LEADS_WHATSAPP_SCREENING=on` separately lets the hourly leads job sort WhatsApp chats with Claude. SETUP.md step 16.
+**Phone greeting (0049, founder 2026-12-26):** +91 70200 03600 (WhatsApp Business app, step 10) sends every new chat a file
+within seconds, which counted as a person replying. Each number's assistant box has "This phone sends an automatic greeting"
+(`ai_reply_settings.phone_greeting`, on for 70200 03600 only): the chat's first message from our side, a file with no text,
+within 60 s of the person's first message, is marked `messages.phone_greeting` (trigger `mark_phone_greeting`) and doesn't
+take the chat over; Claude sees it as "Us (automatic greeting)". A file the person answers more than a minute later is
+staff starting the chat (mark taken back). `set_ai_reply`'s `p_phone_greeting` left out keeps the switch as it was.
 **Inbox labels (0046, founder 2026-12-20):** `chatLabel` (`src/lib/domain/chatLabels.ts`) gives every chat one of
 `reply_needed`, `family`, `lead`, `spam`, `no_reply`: an owner's `conversations.label` (`set_chat_label`, owners; null = back
 to the rules) wins; then an AI hand-over that needs a person (`ai_label`, 0045; none counts as needing one); then current

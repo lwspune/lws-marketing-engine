@@ -52,6 +52,20 @@ describe("AI replies job", () => {
     expect(d.sent).toHaveBeenCalledWith(claimOf(), "t-c1", "wamid.out1", text);
   });
 
+  it("tells Claude about the phone's automatic greeting when the chat has one (0049)", async () => {
+    const d = deps({
+      messages: vi.fn(async () => [
+        { direction: "in" as const, body: "Hello! I filled in your form", sent_at: "2026-12-26T10:00:00Z" },
+        { direction: "out" as const, body: "", attachment: "other", sent_at: "2026-12-26T10:00:03Z", phone_greeting: true },
+      ]),
+    });
+    await runAiReplies(d);
+    const user = calls(d.ask)[0][0].user as string;
+    expect(user).toMatch(/Us \(automatic greeting\)/);
+    expect(user).toMatch(/no person has replied/i);
+    expect(calls(d.commit)[0][1].reply).toBe(`${INTRO}\n\nWhich class are you in?`);
+  });
+
   it("Practice: the reply is saved as a draft and nothing is sent", async () => {
     const d = deps({}, [claimOf({ mode: "practice", turnsBefore: 2 })]);
     expect(await runAiReplies(d)).toMatchObject({ replied: 0, drafts: 1 });
