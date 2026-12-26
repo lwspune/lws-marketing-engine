@@ -93,7 +93,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { acco
   const midnight = new Date(`${leadDate(new Date().toISOString())}T00:00:00+05:30`).toISOString();
   const [{ data: aiSettings }, { data: aiTurns }, { count: aiLeads }] = account && isWhatsApp
     ? await Promise.all([
-      supabase.from("ai_reply_settings").select("mode, facts, daily_cap").eq("account_id", account.id).maybeSingle(),
+      supabase.from("ai_reply_settings").select("mode, facts, daily_cap, phone_greeting").eq("account_id", account.id).maybeSingle(),
       supabase.from("ai_turns").select("conversation_id, outcome, cost_usd").eq("account_id", account.id).gte("created_at", midnight).limit(5000),
       supabase.from("conversations").select("id", { count: "exact", head: true }).eq("account_id", account.id).gte("ai_lead_at", midnight),
     ])
@@ -141,7 +141,7 @@ export default async function InboxPage({ searchParams }: { searchParams: { acco
         )}
         {account && isWhatsApp && (
           <AiAssistantBox key={`ai-${account.id}`} accountId={account.id} mode={(aiSettings?.mode as AiMode | undefined) ?? "off"}
-            facts={aiSettings?.facts ?? ""} dailyCap={aiSettings?.daily_cap ?? 200} hasKey={Boolean(process.env.ANTHROPIC_API_KEY)}
+            facts={aiSettings?.facts ?? ""} dailyCap={aiSettings?.daily_cap ?? 200} phoneGreeting={aiSettings?.phone_greeting ?? false} hasKey={Boolean(process.env.ANTHROPIC_API_KEY)}
             today={aiToday((aiTurns ?? []) as AiTodayRow[], aiLeads ?? 0)} />
         )}
 

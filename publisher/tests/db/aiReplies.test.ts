@@ -342,6 +342,17 @@ describe.skipIf(!TEST_DB_URL)("database: AI replies", () => {
     expect(await q("select outcome, error from public.ai_turns where org_id = $1", [f.org])).toEqual([{ outcome: "failed", error: "Re-engagement message" }]);
   }));
 
+  it("saving without the phone-greeting setting keeps it as it was; it starts off", () => withTx(async (q) => {
+    const f = await setup(q);
+    await asUser(q, f.member);
+    expect(await q("select phone_greeting from public.ai_reply_settings where account_id = $1", [f.wa])).toEqual([{ phone_greeting: false }]);
+    await q("select public.set_ai_reply($1, 'practice', $2, 200, true)", [f.wa, FACTS]);
+    await q("select public.set_ai_reply($1, 'live', $2, 150)", [f.wa, FACTS]);
+    expect(await q("select mode, phone_greeting from public.ai_reply_settings where account_id = $1", [f.wa])).toEqual([{ mode: "live", phone_greeting: true }]);
+    await q("select public.set_ai_reply($1, 'live', $2, 150, false)", [f.wa, FACTS]);
+    expect(await q("select phone_greeting from public.ai_reply_settings where account_id = $1", [f.wa])).toEqual([{ phone_greeting: false }]);
+  }));
+
   it("two quiet hours close the chat and save what was learnt as a lead, if it was an enquiry", () => withTx(async (q) => {
     const f = await setup(q);
     const c = await claimed(q);
@@ -355,5 +366,90 @@ describe.skipIf(!TEST_DB_URL)("database: AI replies", () => {
       { contact: `+${ASKER}`, name: "Riya", course: "NDA", class_level: null, city: null, reason: "WhatsApp assistant: wants NDA (stopped answering)" },
     ]);
     expect((await conv(q, OTHER)).ai_state).toBe("done");
+  }));
+});
+
+// A WhatsApp Business app number (founder 2026-12-26, migration 0049): its phone app sends every new chat a file (a
+// brochure) within seconds. With the number's phone-greeting switch on, that file is not a person replying, so the
+// assistant still answers; anything else staff send still takes the chat over.
+describe.skipIf(!TEST_DB_URL)("database: AI replies with a phone greeting", () => {
+  const secondsAgo = (s: number) => new Date(Date.now() - s * 1000).toISOString();
+  const greeting = (over: Record<string, unknown> = {}) => row({ direction: "out", body: "", attachment: "other", ...over });
+  async function greeted(q: Q, { switchOn = true, mode = "practice" } = {}) {
+    const f = await setup(q, { mode });
+    await asUser(q, f.member);
+    await q("select public.set_ai_reply($1, $2, $3, 200, $4)", [f.wa, mode, FACTS, switchOn]);
+    await asOwner(q);
+    await q("update public.ai_reply_settings set since = now() - interval '1 hour' where account_id = $1", [f.wa]);
+    return f;
+  }
+  const greetingMarks = (q: Q, org: string) =>
+    q<{ phone_greeting: boolean }>("select phone_greeting from public.messages where org_id = $1 and direction = 'out' order by sent_at", [org]);
+
+  it("the phone's file within a minute of the first message isn't a person replying: the chat stays due and is claimed", () => withTx(async (q) => {
+    const f = await greeted(q);
+    await ingest(q, [row({ sent_at: secondsAgo(40) })]);
+    await ingest(q, [greeting({ sent_at: secondsAgo(37) })]);
+    expect(await conv(q)).toMatchObject({ last_person_reply_at: null, ai_state: null });
+    expect((await conv(q)).ai_due_at).not.toBeNull();
+    expect(await greetingMarks(q, f.org)).toEqual([{ phone_greeting: true }]);
+    await makeDue(q);
+    await asService(q);
+    const [c] = await claim(q);
+    expect(c).toMatchObject({ contact_id: ASKER, turns_before: 0 });
+  }));
+
+  it("Live: the reply after the greeting may be sent", () => withTx(async (q) => {
+    await greeted(q, { mode: "live" });
+    await ingest(q, [row({ sent_at: secondsAgo(40) }), greeting({ sent_at: secondsAgo(40) })]);
+    await asOwner(q);
+    await makeDue(q);
+    await asService(q);
+    const [c] = await claim(q);
+    expect((await record(q, c, turn()))[0].send).toBe(true);
+  }));
+
+  it("a greeting stored a moment before the person's message counts too", () => withTx(async (q) => {
+    const f = await greeted(q);
+    await ingest(q, [greeting({ sent_at: secondsAgo(41) })]);
+    await ingest(q, [row({ sent_at: secondsAgo(40) })]);
+    expect((await conv(q)).last_person_reply_at).toBeNull();
+    expect((await conv(q)).ai_due_at).not.toBeNull();
+    expect(await greetingMarks(q, f.org)).toEqual([{ phone_greeting: true }]);
+  }));
+
+  it("with the switch off (every other number) the same file takes the chat over, as before", () => withTx(async (q) => {
+    const f = await greeted(q, { switchOn: false });
+    await ingest(q, [row({ sent_at: secondsAgo(40) })]);
+    await ingest(q, [greeting({ sent_at: secondsAgo(37) })]);
+    expect(await conv(q)).toMatchObject({ ai_state: "handed_over", ai_handover_reason: "A person replied", ai_due_at: null });
+    expect(await greetingMarks(q, f.org)).toEqual([{ phone_greeting: false }]);
+  }));
+
+  it("a file sent later, a typed reply or a second file within the minute is a person replying", () => withTx(async (q) => {
+    await greeted(q);
+    // A file 2 minutes after their first message.
+    await ingest(q, [row({ sent_at: secondsAgo(200) }), greeting({ sent_at: secondsAgo(80) })]);
+    expect((await conv(q)).ai_state).toBe("handed_over");
+    // Typed text within the minute.
+    await ingest(q, [row({ contact_id: OTHER, sent_at: secondsAgo(40) })]);
+    await ingest(q, [row({ contact_id: OTHER, direction: "out", body: "Hello, please call 020 1234 5678", sent_at: secondsAgo(35) })]);
+    expect((await conv(q, OTHER)).ai_state).toBe("handed_over");
+    // The greeting, then a second file within the minute.
+    await ingest(q, [row({ contact_id: PARENT, sent_at: secondsAgo(40) })]);
+    await ingest(q, [greeting({ contact_id: PARENT, sent_at: secondsAgo(38) })]);
+    expect((await conv(q, PARENT)).last_person_reply_at).toBeNull();
+    await ingest(q, [greeting({ contact_id: PARENT, sent_at: secondsAgo(30) })]);
+    expect(await conv(q, PARENT)).toMatchObject({ ai_state: "handed_over", ai_due_at: null });
+  }));
+
+  it("a chat staff began with a file stays theirs when the person writes back minutes later", () => withTx(async (q) => {
+    const f = await greeted(q);
+    await ingest(q, [greeting({ sent_at: secondsAgo(600) })]);
+    await ingest(q, [row({ body: "Thanks, what is the address?", sent_at: secondsAgo(30) })]);
+    const c = await conv(q);
+    expect(c.last_person_reply_at).not.toBeNull();
+    expect(c.ai_due_at).toBeNull();
+    expect(await greetingMarks(q, f.org)).toEqual([{ phone_greeting: false }]);
   }));
 });

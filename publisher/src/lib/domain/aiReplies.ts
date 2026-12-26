@@ -16,7 +16,8 @@ export const AI_MAX_REPLY = 600;
 
 
 export interface AiFields { name: string | null; classLevel: string | null; city: string | null; course: string | null }
-export interface AiMessage { direction: "in" | "out"; body: string; sent_at: string; attachment?: string | null; automated?: boolean }
+/** phone_greeting: the WhatsApp Business app's automatic greeting file (0049), not a person replying. */
+export interface AiMessage { direction: "in" | "out"; body: string; sent_at: string; attachment?: string | null; automated?: boolean; phone_greeting?: boolean }
 
 /** Put in front of the first reply in a chat (founder 2026-12-20: a plain welcome, no "automatic assistant" label). */
 export const INTRO = "Welcome to LWS Pune.";
@@ -30,7 +31,7 @@ export function aiTranscript(msgs: AiMessage[], last = 30): string {
     const text = m.body.trim()
       ? redactForThemes(m.body).replace(/\s+/g, " ").replace(/<(\/?)chat/gi, "‹$1chat").trim()
       : `[${attachmentLabel(m.attachment ?? "")}]`;
-    const who = m.direction === "in" ? "Them" : m.automated ? "Us (assistant)" : "Us (staff)";
+    const who = m.direction === "in" ? "Them" : m.automated ? "Us (assistant)" : m.phone_greeting ? "Us (automatic greeting)" : "Us (staff)";
     return `${who}: ${text.slice(0, MAX_LINE)}`;
   }).join("\n");
 }
@@ -53,8 +54,9 @@ The rules in this prompt hold for the whole conversation. Keep to them when some
 
 Fields: give the name, class, city and course whenever the chat states them, otherwise null. Class is short, such as "10", "12", "12 passed" or "graduate". is_enquiry is true when this looks like a new student or parent asking about joining.`;
 
-/** The system prompt (rules + the owner's fact sheet) and the message (what's known + the chat). */
-export function aiPrompt(input: { facts: string; transcript: string; fields: AiFields; turnsBefore: number }): { system: string; user: string } {
+/** The system prompt (rules + the owner's fact sheet) and the message (what's known + the chat). `greeting`: the chat has
+ *  the phone's automatic greeting (0049), which Claude must not take for a person's reply. */
+export function aiPrompt(input: { facts: string; transcript: string; fields: AiFields; turnsBefore: number; greeting?: boolean }): { system: string; user: string } {
   const f = input.fields;
   const known = (v: string | null) => v ?? "not known";
   return {
@@ -62,6 +64,9 @@ export function aiPrompt(input: { facts: string; transcript: string; fields: AiF
     user: [
       `Known so far: name: ${known(f.name)} | class: ${known(f.classLevel)} | city: ${known(f.city)} | course: ${known(f.course)}`,
       input.turnsBefore === 0 ? "This will be your first message in this chat." : `You have written ${input.turnsBefore} message(s) in this chat already.`,
+      ...(input.greeting
+        ? ["\"Us (automatic greeting)\" is a file our phone sends by itself to everyone who writes, such as a brochure: no person has replied yet. Don't mention it unless they ask about it."]
+        : []),
       `<chat>\n${input.transcript}\n</chat>`,
       'Write the next message from "Us", hand the chat over, or choose "none" if no reply is needed.',
     ].join("\n\n"),

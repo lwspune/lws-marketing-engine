@@ -121,13 +121,15 @@ export async function saveFamilyReply(input: { accountId: string; enabled: boole
   return ok(null);
 }
 
-/** Switch one WhatsApp number's AI assistant Off, to Practice or Live, with its fact sheet and daily cap (owners only;
- *  the database checks, including that Live has no unfilled [ ] lines). */
-export async function saveAiReply(input: { accountId: string; mode: string; facts: string; dailyCap: number }): Promise<Result<null>> {
+/** Switch one WhatsApp number's AI assistant Off, to Practice or Live, with its fact sheet, daily cap and whether its phone
+ *  app's automatic greeting counts as a person replying (0049) (owners only; the database checks, including that Live has
+ *  no unfilled [ ] lines). */
+export async function saveAiReply(input: { accountId: string; mode: string; facts: string; dailyCap: number; phoneGreeting: boolean }): Promise<Result<null>> {
   const parsed = z.object({
     accountId: z.string().uuid(), mode: z.enum(["off", "practice", "live"]),
     facts: z.string().max(AI_MAX_FACTS, `The fact sheet can be up to ${AI_MAX_FACTS} characters.`),
     dailyCap: z.number().int().min(1, "The daily limit must be 1 to 1000.").max(1000, "The daily limit must be 1 to 1000."),
+    phoneGreeting: z.boolean(),
   }).safeParse(input);
   if (!parsed.success) return fail("invalid_input", parsed.error.issues.map((i) => i.message).join("; "));
   const supabase = createSupabaseServerClient();
@@ -135,6 +137,7 @@ export async function saveAiReply(input: { accountId: string; mode: string; fact
   if (!user) return fail("unauthorized", "Please sign in again.");
   const { error } = await supabase.rpc("set_ai_reply", {
     p_account: parsed.data.accountId, p_mode: parsed.data.mode, p_facts: parsed.data.facts, p_daily_cap: parsed.data.dailyCap,
+    p_phone_greeting: parsed.data.phoneGreeting,
   });
   if (error) return fromRpcError(error);
   revalidatePath("/inbox");

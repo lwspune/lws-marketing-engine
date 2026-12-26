@@ -18,18 +18,19 @@ export interface AiToday { chats: number; replies: number; drafts: number; hande
  * One WhatsApp number's AI assistant (migration 0045): Off / Practice / Live, the fact sheet it may answer from, and a
  * daily limit, plus what it did today. Changing the mode means only chats that start after the change are answered.
  */
-export function AiAssistantBox({ accountId, mode, facts, dailyCap, hasKey, today }: {
-  accountId: string; mode: AiMode; facts: string; dailyCap: number; hasKey: boolean; today: AiToday;
+export function AiAssistantBox({ accountId, mode, facts, dailyCap, phoneGreeting, hasKey, today }: {
+  accountId: string; mode: AiMode; facts: string; dailyCap: number; phoneGreeting: boolean; hasKey: boolean; today: AiToday;
 }) {
-  const factsId = useId(), factsHelp = useId(), capId = useId();
+  const factsId = useId(), factsHelp = useId(), capId = useId(), greetingId = useId(), greetingHelp = useId();
   const [draftMode, setMode] = useState<AiMode>(mode);
   // Nothing saved yet: start from the draft fact sheet, so what the box shows is what gets saved.
   const [draft, setDraft] = useState(facts || DEFAULT_FACTS);
   const [cap, setCap] = useState(String(dailyCap));
-  const [saved, setSaved] = useState({ mode, facts, cap: String(dailyCap) });
+  const [greeting, setGreeting] = useState(phoneGreeting);
+  const [saved, setSaved] = useState({ mode, facts, cap: String(dailyCap), greeting: phoneGreeting });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
-  const changed = draftMode !== saved.mode || draft.trim() !== saved.facts || cap !== saved.cap;
+  const changed = draftMode !== saved.mode || draft.trim() !== saved.facts || cap !== saved.cap || greeting !== saved.greeting;
   const liveBlocked = draftMode === "live" && !factsReady(draft);
   const chip = saved.mode === "live" ? "chip-accent" : saved.mode === "practice" ? "chip-warn" : "chip-muted";
 
@@ -54,8 +55,8 @@ export function AiAssistantBox({ accountId, mode, facts, dailyCap, hasKey, today
           e.preventDefault();
           start(async () => {
             setMsg(null);
-            const r = await saveAiReply({ accountId, mode: draftMode, facts: draft, dailyCap: Number(cap) });
-            if (r.ok) setSaved({ mode: draftMode, facts: draft.trim(), cap });
+            const r = await saveAiReply({ accountId, mode: draftMode, facts: draft, dailyCap: Number(cap), phoneGreeting: greeting });
+            if (r.ok) setSaved({ mode: draftMode, facts: draft.trim(), cap, greeting });
             setMsg(r.ok
               ? { ok: true, text: draftMode !== saved.mode && draftMode !== "off" ? "Saved. It answers chats that start from now on." : "Saved." }
               : { ok: false, text: r.error.message });
@@ -109,6 +110,21 @@ export function AiAssistantBox({ accountId, mode, facts, dailyCap, hasKey, today
               Cost today: ${today.costUsd.toFixed(4)} (about ₹{(today.costUsd * USD_INR).toFixed(2)})
             </p>
           )}
+        </div>
+
+        {/* 0049: a WhatsApp Business app number's phone sends every new chat a file on its own; with this ticked, that
+            file doesn't count as a person replying, so the assistant still answers. */}
+        <div className="flex items-start gap-2">
+          <input id={greetingId} type="checkbox" aria-describedby={greetingHelp} checked={greeting} onChange={(e) => setGreeting(e.target.checked)}
+            className="mt-0.5 h-4 w-4 accent-[#4fd1a5]" />
+          <div>
+            <label htmlFor={greetingId} className="font-medium">This phone sends an automatic greeting</label>
+            <p id={greetingHelp} className="text-xs text-muted">
+              For a WhatsApp Business app number whose phone sends every new chat a file (such as a brochure) within seconds.
+              Ticked, that first file doesn&apos;t count as you replying, so the assistant still answers. Anything else you send
+              still takes the chat over.
+            </p>
+          </div>
         </div>
 
         {liveBlocked && <p className="text-warn" role="status">Fill in or delete every [ ] line in the fact sheet before going Live.</p>}

@@ -86,8 +86,11 @@ async function decide(claim: AiClaim, deps: AiRunDeps, log: { error: (...a: unkn
   if (!deps.ask) return handover("No Anthropic key on the server");
   let answer: { raw: unknown; usage: AiUsage };
   try {
-    const transcript = aiTranscript(await deps.messages(claim.conversationId));
-    answer = await deps.ask(aiPrompt({ facts: claim.facts, transcript, fields: claim.fields, turnsBefore: claim.turnsBefore }));
+    const msgs = await deps.messages(claim.conversationId);
+    answer = await deps.ask(aiPrompt({
+      facts: claim.facts, transcript: aiTranscript(msgs), fields: claim.fields, turnsBefore: claim.turnsBefore,
+      greeting: msgs.some((m) => m.phone_greeting),
+    }));
   } catch (e) {
     if (e instanceof AiDeclined) return handover("Claude declined to answer");
     log.error("inbox: AI turn failed", { conversationId: claim.conversationId, error: (e as Error).message });
